@@ -1509,3 +1509,11 @@ nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(-
 [data-theme="light"] .panel .panel-head,
 [data-theme="light"] .panel .panel-head .panel-title,
 [data-theme="light"] .panel .panel-head .speed { color: #000; }
+
+/* --- mobile: the step caption wraps instead of clipping ------ */
+@media (max-width: 560px) {
+  .viz-caption { white-space: normal; line-height: 1.45; }
+  .viz-bar { flex-wrap: wrap; row-gap: 10px; }
+  .cells { scroll-snap-type: x proximity; }
+  .cell { scroll-snap-align: center; }
+}

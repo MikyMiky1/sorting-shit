@@ -125,16 +125,39 @@ const Labs = (function () {
      visited set, the distance table and the edge being examined.
      ============================================================ */
   const Graph = (function () {
-    const W = 420, H = 320;
+    const W = 420, H = 300;
+    const DEFAULT_EDGES = 'A-B:1, A-C:4, B-C:2, B-D:5, C-D:1, D-E:3, E-F:2, C-F:8';
 
-    function seed() {
-      const n = 8, nodes = [], edges = [];
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-        nodes.push({ id: i, label: String.fromCharCode(65 + i), x: W / 2 + Math.cos(a) * 118, y: H / 2 + Math.sin(a) * 118 });
+    function build(edgeText) {
+      const parts = String(edgeText || '').split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+      const edges = [], names = [];
+      for (const p of parts) {
+        const m = p.match(/^([A-Za-z])\s*-\s*([A-Za-z])\s*:\s*(\d{1,2})$/);
+        if (!m) return { error: '"' + p + '" is not an edge. Write it like A-B:4 (two letters, a dash, a weight).' };
+        const a = m[1].toUpperCase(), b = m[2].toUpperCase(), w = Number(m[3]);
+        if (a === b) return { error: 'An edge has to join two different nodes, so ' + a + '-' + b + ' is not allowed.' };
+        if (w < 1) return { error: 'Weights have to be at least 1, and ' + a + '-' + b + ' is ' + w + '.' };
+        if (names.indexOf(a) === -1) names.push(a);
+        if (names.indexOf(b) === -1) names.push(b);
+        edges.push({ a, b, w });
       }
-      [[0,1,4],[0,2,2],[1,3,5],[2,3,8],[2,4,10],[3,5,6],[4,5,3],[5,6,1],[6,7,7],[4,7,4],[1,6,9]].forEach(([a,b,w]) => edges.push({ a, b, w }));
-      return { nodes, edges };
+      if (names.length < 3) return { error: 'Use at least three nodes, or there is nothing to traverse.' };
+      if (names.length > 8) return { error: 'Keep it to eight nodes so the labels stay readable.' };
+      if (!edges.length) return { error: 'Add at least one edge.' };
+      names.sort();
+      const nodes = names.map((label, i) => {
+        const perRow = Math.ceil(names.length / 2);
+        const row = Math.floor(i / perRow), col = i % perRow;
+        const inRow = Math.min(perRow, names.length - row * perRow);
+        return {
+          id: i, label,
+          x: 60 + (col + 0.5) * ((W - 120) / Math.max(inRow, 1)) * (inRow === perRow ? 1 : 1),
+          y: row === 0 ? 80 : H - 80,
+        };
+      });
+      const idx = l => names.indexOf(l);
+      const g = { nodes, edges: edges.map(e => ({ a: idx(e.a), b: idx(e.b), w: e.w })) };
+      return { g, names };
     }
 
     function neighbours(g, id) {
@@ -143,22 +166,25 @@ const Labs = (function () {
         if (e.a === id) out.push({ to: e.b, w: e.w, edge: e });
         else if (e.b === id) out.push({ to: e.a, w: e.w, edge: e });
       });
-      return out.sort((x, y) => x.w - y.w);
+      return out.sort((x, y) => x.to - y.to);
     }
 
     function bfs(g, start) {
       const steps = [], seen = new Set([start]), q = [start];
-      steps.push({ frontier: q.slice(), visited: [...seen], cur: start, log: 'queue starts with ' + g.nodes[start].label, edge: null });
+      steps.push({ frontier: q.slice(), visited: [...seen], cur: start, log: 'queue starts with ' + g.nodes[start].label, edge: null, settled: [] });
       while (q.length) {
         const cur = q.shift();
         steps.push({ frontier: q.slice(), visited: [...seen], cur, log: 'dequeue ' + g.nodes[cur].label + ' and look at its neighbours', edge: null });
         neighbours(g, cur).forEach(nb => {
-          if (seen.has(nb.to)) return;
+          if (seen.has(nb.to)) {
+            steps.push({ frontier: q.slice(), visited: [...seen], cur, log: g.nodes[nb.to].label + ' was already seen, so the edge is ignored', edge: nb.edge });
+            return;
+          }
           seen.add(nb.to); q.push(nb.to);
           steps.push({ frontier: q.slice(), visited: [...seen], cur, log: 'first time we see ' + g.nodes[nb.to].label + ', enqueue it', edge: nb.edge });
         });
       }
-      steps.push({ frontier: [], visited: [...seen], cur: null, log: 'queue empty, ' + seen.size + ' nodes reached', edge: null });
+      steps.push({ frontier: [], visited: [...seen], cur: null, log: 'queue empty, ' + seen.size + ' of ' + g.nodes.length + ' nodes reached', edge: null });
       return steps;
     }
 
@@ -167,7 +193,7 @@ const Labs = (function () {
       steps.push({ frontier: st.slice(), visited: [], cur: start, log: 'stack starts with ' + g.nodes[start].label, edge: null });
       while (st.length) {
         const cur = st.pop();
-        if (seen.has(cur)) continue;
+        if (seen.has(cur)) { steps.push({ frontier: st.slice(), visited: [...seen], cur, log: g.nodes[cur].label + ' is already visited, skip it', edge: null }); continue; }
         seen.add(cur);
         steps.push({ frontier: st.slice(), visited: [...seen], cur, log: 'pop ' + g.nodes[cur].label + ' and mark it visited', edge: null });
         neighbours(g, cur).slice().reverse().forEach(nb => {
@@ -176,34 +202,35 @@ const Labs = (function () {
           steps.push({ frontier: st.slice(), visited: [...seen], cur, log: 'push ' + g.nodes[nb.to].label, edge: nb.edge });
         });
       }
-      steps.push({ frontier: [], visited: [...seen], cur: null, log: 'stack empty, ' + seen.size + ' nodes reached', edge: null });
+      steps.push({ frontier: [], visited: [...seen], cur: null, log: 'stack empty, ' + seen.size + ' of ' + g.nodes.length + ' nodes reached', edge: null });
       return steps;
     }
 
     function dijkstra(g, start) {
-      const dist = {}, prev = {}, done = new Set();
+      const dist = {}, done = new Set(), steps = [];
       g.nodes.forEach(n => { dist[n.id] = Infinity; });
       dist[start] = 0;
-      const steps = [];
-      steps.push({ frontier: [start], visited: [], cur: start, dist: Object.assign({}, dist), log: 'dist[' + g.nodes[start].label + '] = 0, everything else is infinity', edge: null });
+      const front = () => g.nodes.filter(n => !done.has(n.id) && dist[n.id] < Infinity).map(n => n.id);
+      steps.push({ frontier: front(), visited: [], cur: start, dist: Object.assign({}, dist), log: 'dist[' + g.nodes[start].label + '] = 0, every other node is infinity', edge: null });
       while (done.size < g.nodes.length) {
         let best = null;
         g.nodes.forEach(n => { if (!done.has(n.id) && dist[n.id] < Infinity && (best === null || dist[n.id] < dist[best])) best = n.id; });
         if (best === null) break;
         done.add(best);
-        steps.push({ frontier: g.nodes.filter(n => !done.has(n.id) && dist[n.id] < Infinity).map(n => n.id), visited: [...done], cur: best, dist: Object.assign({}, dist), log: 'settle ' + g.nodes[best].label + ' at distance ' + dist[best], edge: null });
+        steps.push({ frontier: front(), visited: [...done], cur: best, dist: Object.assign({}, dist), log: 'settle ' + g.nodes[best].label + ' at distance ' + dist[best] + ': no shorter path can reach it now', edge: null });
         neighbours(g, best).forEach(nb => {
           if (done.has(nb.to)) return;
           const alt = dist[best] + nb.w;
-          if (alt < dist[nb.to]) {
-            dist[nb.to] = alt; prev[nb.to] = best;
-            steps.push({ frontier: g.nodes.filter(n => !done.has(n.id) && dist[n.id] < Infinity).map(n => n.id), visited: [...done], cur: best, dist: Object.assign({}, dist), log: 'relax ' + g.nodes[best].label + '→' + g.nodes[nb.to].label + ': ' + alt + ' is shorter, update it', edge: nb.edge });
+          const before = dist[nb.to];
+          if (alt < before) {
+            dist[nb.to] = alt;
+            steps.push({ frontier: front(), visited: [...done], cur: best, dist: Object.assign({}, dist), log: 'relax ' + g.nodes[best].label + '→' + g.nodes[nb.to].label + ': ' + alt + ' beats ' + (before === Infinity ? 'infinity' : before), edge: nb.edge });
           } else {
-            steps.push({ frontier: g.nodes.filter(n => !done.has(n.id) && dist[n.id] < Infinity).map(n => n.id), visited: [...done], cur: best, dist: Object.assign({}, dist), log: 'edge to ' + g.nodes[nb.to].label + ' costs ' + alt + ', no improvement', edge: nb.edge });
+            steps.push({ frontier: front(), visited: [...done], cur: best, dist: Object.assign({}, dist), log: 'edge to ' + g.nodes[nb.to].label + ' would cost ' + alt + ', not an improvement', edge: nb.edge });
           }
         });
       }
-      steps.push({ frontier: [], visited: [...done], cur: null, dist: Object.assign({}, dist), log: 'every reachable node settled', edge: null });
+      steps.push({ frontier: [], visited: [...done], cur: null, dist: Object.assign({}, dist), log: 'every reachable node settled, the table is final', edge: null });
       return steps;
     }
 
@@ -211,31 +238,90 @@ const Labs = (function () {
       const parent = {};
       g.nodes.forEach(n => { parent[n.id] = n.id; });
       const find = x => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
-      const sorted = g.edges.slice().sort((x, y) => x.w - y.w);
+      const sorted = g.edges.slice().sort((x, y) => x.w - y.w || x.a - y.a);
       const steps = [], taken = [];
-      steps.push({ frontier: [], visited: [], cur: null, taken: [], log: 'sort the ' + sorted.length + ' edges by weight and walk them in order', edge: null });
       let total = 0;
+      steps.push({ frontier: [], visited: [], cur: null, taken: [], log: 'sort the ' + sorted.length + ' edges by weight and walk them in order', edge: null });
       sorted.forEach(e => {
         const ra = find(e.a), rb = find(e.b);
         if (ra !== rb) {
           parent[ra] = rb; taken.push(e); total += e.w;
-          steps.push({ frontier: [], visited: [], cur: null, taken: taken.slice(), log: 'take ' + g.nodes[e.a].label + '–' + g.nodes[e.b].label + ' (' + e.w + '), total ' + total, edge: e });
+          steps.push({ frontier: [], visited: [], cur: null, taken: taken.slice(), log: 'take ' + g.nodes[e.a].label + '–' + g.nodes[e.b].label + ' (' + e.w + '), running total ' + total, edge: e });
         } else {
-          steps.push({ frontier: [], visited: [], cur: null, taken: taken.slice(), log: 'skip ' + g.nodes[e.a].label + '–' + g.nodes[e.b].label + ' (' + e.w + '), it would make a cycle', edge: e });
+          steps.push({ frontier: [], visited: [], cur: null, taken: taken.slice(), log: 'skip ' + g.nodes[e.a].label + '–' + g.nodes[e.b].label + ' (' + e.w + '): both ends are already connected, it would make a cycle', edge: e });
         }
       });
-      steps.push({ frontier: [], visited: [], cur: null, taken: taken.slice(), log: 'minimum spanning tree: ' + taken.length + ' edges, weight ' + total, edge: null });
+      steps.push({ frontier: [], visited: [], cur: null, taken: taken.slice(), log: 'minimum spanning tree: ' + taken.length + ' edges, total weight ' + total, edge: null });
       return steps;
     }
 
-    function mount(host) {
-      const g = seed();
-      let steps = [], at = 0, timer = null, algo = 'bfs', start = 0, drag = null, selected = null;
+    const COST = {
+      bfs: 'BFS: O(V + E) time, O(V) space for the queue and the visited set',
+      dfs: 'DFS: O(V + E) time, O(V) space for the stack',
+      dijkstra: 'Dijkstra: O((V + E) log V) with a priority queue, O(V) space',
+      kruskal: 'Kruskal: O(E log E), dominated by sorting the edges; union-find is near O(1) per edge',
+    };
 
-      const view = () => steps[at] || { frontier: [], visited: [], cur: null, dist: null, taken: null, log: 'pick an algorithm and press play', edge: null };
+    function mount(host) {
+      let edgeText = DEFAULT_EDGES;
+      let built = build(edgeText);
+      let algo = 'bfs', start = 0, steps = [], at = 0, timer = null, msg = '', drag = null, dragMoved = false;
+      let s3d = null, s3dOn = false;
+      host.innerHTML =
+        '<div class="gp-3d" data-gp-3d hidden></div>' +
+        '<div data-gp-live></div>' +
+        '<form class="viz-custom" data-gp-form novalidate>' +
+          '<div class="viz-custom-row">' +
+            '<label class="viz-custom-label" for="gpEdges">Your own graph</label>' +
+            '<input id="gpEdges" class="viz-custom-input" type="text" autocomplete="off" spellcheck="false" placeholder="A-B:4, B-C:2, C-A:7" data-gp-edges aria-describedby="gp-msg">' +
+            '<button class="btn sm primary" type="submit">Use it</button>' +
+            '<button class="btn sm" type="button" data-gp-example>Example</button>' +
+          '</div>' +
+          '<p class="viz-custom-msg" id="gp-msg" data-gp-msg role="status" aria-live="polite"></p>' +
+        '</form>';
+      const live = host.querySelector('[data-gp-live]');
+      const form = host.querySelector('[data-gp-form]');
+      const input = host.querySelector('[data-gp-edges]');
+      const msgEl = host.querySelector('[data-gp-msg]');
+      const s3dHost = host.querySelector('[data-gp-3d]');
+      const say = (text, ok) => {
+        msgEl.textContent = text;
+        msgEl.className = 'viz-custom-msg ' + (ok ? 'ok' : 'bad');
+        input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      };
+      const refresh3d = () => {
+        if (!s3dOn || !s3d) return;
+        s3d.update(ThreeD.Scenes.graph(view(), built.g, true), view().log);
+      };
+
+      const g = () => built.g;
+      const view = () => steps[Math.min(at, steps.length - 1)] || { frontier: [], visited: [], cur: null, log: '' };
+
+      function run(auto) {
+        stop();
+        steps = algo === 'bfs' ? bfs(g(), start) : algo === 'dfs' ? dfs(g(), start) : algo === 'dijkstra' ? dijkstra(g(), start) : kruskal(g());
+        at = 0;
+        paint();
+        if (auto) play();
+      }
+      function frame(next) {
+        at = Math.max(0, Math.min(steps.length - 1, next));
+        paint();
+      }
+
+      function play() {
+        stop();
+        timer = setInterval(() => {
+          if (at >= steps.length - 1) { stop(); return; }
+          at++; paint(); refresh3d();
+        }, 620);
+        paint();
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
       function paint() {
         const v = view();
+        const G2 = g();
         const stateOf = id => {
           if (v.taken) return 'mst';
           if (v.cur === id) return 'cur';
@@ -245,8 +331,8 @@ const Labs = (function () {
         };
         const edgeOn = e => v.edge && ((v.edge.a === e.a && v.edge.b === e.b) || (v.edge.a === e.b && v.edge.b === e.a));
         const takenOn = e => v.taken && v.taken.some(t => (t.a === e.a && t.b === e.b) || (t.a === e.b && t.b === e.a));
-        const distRows = v.dist ? g.nodes.map(n => '<span class="gp-dist' + (v.dist[n.id] === Infinity ? ' inf' : '') + '"><b>' + n.label + '</b>' + (v.dist[n.id] === Infinity ? '∞' : v.dist[n.id]) + '</span>').join('') : '';
-        host.innerHTML =
+        const distRows = v.dist ? G2.nodes.map(n => '<span class="gp-dist' + (v.dist[n.id] === Infinity ? ' inf' : '') + '"><b>' + n.label + '</b>' + (v.dist[n.id] === Infinity ? '∞' : v.dist[n.id]) + '</span>').join('') : '';
+        live.innerHTML =
           '<div class="gp-controls">' +
             '<div class="gp-algos">' + ['bfs','dfs','dijkstra','kruskal'].map(a =>
               '<button class="btn sm' + (algo === a ? ' primary' : '') + '" data-algo="' + a + '">' + a.toUpperCase() + '</button>').join('') + '</div>' +
@@ -254,79 +340,117 @@ const Labs = (function () {
               '<button class="btn sm" data-gp="prev" aria-label="Previous step">' + Viz.ICON.prev + '</button>' +
               '<button class="btn sm primary" data-gp="play">' + (timer ? Viz.ICON.pause + 'Pause' : Viz.ICON.play + 'Play') + '</button>' +
               '<button class="btn sm" data-gp="next" aria-label="Next step">' + Viz.ICON.next + '</button>' +
-              '<button class="btn sm" data-gp="reset" aria-label="Reset">' + Viz.ICON.reset + '</button>' +
+              '<button class="btn sm" data-gp="reset" aria-label="Restart">' + Viz.ICON.reset + '</button>' +
             '</div>' +
+            '<button class="btn sm' + (s3dOn ? ' primary' : '') + '" type="button" data-gp3d aria-pressed="' + (s3dOn ? 'true' : 'false') + '" title="Fly through the graph in 3D">3D</button>' +
             '<span class="gp-count">step ' + (steps.length ? at + 1 : 0) + ' / ' + steps.length + '</span>' +
           '</div>' +
+          '<input class="gp-scrub" type="range" min="0" max="' + Math.max(0, steps.length - 1) + '" value="' + at + '" data-gp-scrub aria-label="Go to step">' +
           '<svg class="gp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graph you can drag">' +
-            g.edges.map(e => {
-              const a = g.nodes[e.a], b = g.nodes[e.b];
+            G2.edges.map((e, ei) => {
+              const a = G2.nodes[e.a], b = G2.nodes[e.b];
               const cls = 'gp-edge' + (edgeOn(e) ? ' on' : '') + (takenOn(e) ? ' taken' : '');
-              return '<g class="' + cls + '"><line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>' +
-                '<text x="' + ((a.x + b.x) / 2) + '" y="' + ((a.y + b.y) / 2 - 4) + '">' + e.w + '</text></g>';
+              return '<g class="' + cls + '" data-edge="' + ei + '"><line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>' +
+                '<text x="' + ((a.x + b.x) / 2) + '" y="' + ((a.y + b.y) / 2 - 6) + '">' + e.w + '</text></g>';
             }).join('') +
-            g.nodes.map(n => '<g class="gp-node ' + stateOf(n.id) + (n.id === start ? ' start' : '') + '" data-node="' + n.id + '">' +
+            G2.nodes.map(n => '<g class="gp-node ' + stateOf(n.id) + (n.id === start ? ' start' : '') + '" data-node="' + n.id + '">' +
               '<circle cx="' + n.x + '" cy="' + n.y + '" r="17"/><text x="' + n.x + '" y="' + (n.y + 5) + '">' + n.label + '</text></g>').join('') +
           '</svg>' +
           '<p class="gp-log">' + v.log + '</p>' +
           (distRows ? '<div class="gp-dists">' + distRows + '</div>' : '') +
-          '<p class="gp-hint">drag a node to move it · click a node to make it the start</p>';
+          '<p class="gp-cost">' + COST[algo] + '</p>' +
+          '<p class="gp-msg">edges as letter pairs and weights, for example A-B:4, B-C:2. Drag a node to move it, click one to set the start.</p>';
 
-        host.querySelectorAll('[data-algo]').forEach(b => b.addEventListener('click', () => { algo = b.dataset.algo; run(); }));
-        host.querySelectorAll('[data-gp]').forEach(b => b.addEventListener('click', () => {
-          const k = b.dataset.gp;
-          if (k === 'play') return toggle();
-          stop();
-          if (k === 'next') at = Math.min(steps.length - 1, at + 1);
-          if (k === 'prev') at = Math.max(0, at - 1);
-          if (k === 'reset') { at = 0; }
+        live.querySelectorAll('[data-algo]').forEach(b => b.addEventListener('click', () => { algo = b.dataset.algo; run(true); }));
+        const threeBtn = live.querySelector('[data-gp3d]');
+        if (threeBtn && ThreeD && ThreeD.Stage) threeBtn.addEventListener('click', () => {
+          s3dOn = !s3dOn;
+          s3dHost.hidden = !s3dOn;
+          if (s3dOn) {
+            if (!s3d) s3d = ThreeD.Stage.mount(s3dHost, {});
+            s3d.refit();
+            refresh3d();
+          }
           paint();
+        });
+        live.querySelectorAll('[data-gp]').forEach(b => b.addEventListener('click', () => {
+          const k = b.dataset.gp;
+          if (k === 'play') return timer ? stop() : play();
+          stop();
+          if (k === 'next') frame(at + 1);
+          if (k === 'prev') frame(at - 1);
+          if (k === 'reset') frame(0);
+          refresh3d();
         }));
-        const svg = host.querySelector('.gp-svg');
+        const scrub = live.querySelector('[data-gp-scrub]');
+        if (scrub) scrub.addEventListener('input', e => { stop(); frame(Number(e.target.value)); refresh3d(); });
+        const svg = live.querySelector('.gp-svg');
         svg.querySelectorAll('[data-node]').forEach(el => {
           el.addEventListener('pointerdown', ev => {
             ev.preventDefault();
             drag = Number(el.dataset.node);
             el.setPointerCapture && el.setPointerCapture(ev.pointerId);
           });
-          el.addEventListener('click', () => { if (!dragMoved) { start = Number(el.dataset.node); run(); } });
+          el.addEventListener('click', () => {
+            if (dragMoved) return;
+            start = Number(el.dataset.node);
+            run(true);
+          });
         });
         svg.addEventListener('pointermove', ev => {
           if (drag === null) return;
           dragMoved = true;
           const r = svg.getBoundingClientRect();
-          const x = Math.max(20, Math.min(W - 20, ((ev.clientX - r.left) / r.width) * W));
-          const y = Math.max(20, Math.min(H - 20, ((ev.clientY - r.top) / r.height) * H));
-          g.nodes[drag].x = x; g.nodes[drag].y = y;
-          paint();
+          const x = Math.max(24, Math.min(W - 24, ((ev.clientX - r.left) / r.width) * W));
+          const y = Math.max(24, Math.min(H - 24, ((ev.clientY - r.top) / r.height) * H));
+          G2.nodes[drag].x = x; G2.nodes[drag].y = y;
+          const gEl = svg.querySelector('[data-node="' + drag + '"]');
+          if (gEl) {
+            gEl.querySelector('circle').setAttribute('cx', x);
+            gEl.querySelector('circle').setAttribute('cy', y);
+            gEl.querySelector('text').setAttribute('x', x);
+            gEl.querySelector('text').setAttribute('y', y + 5);
+          }
+          G2.edges.forEach((e, ei) => {
+            if (e.a !== drag && e.b !== drag) return;
+            const gEdge = svg.querySelector('[data-edge="' + ei + '"]');
+            if (!gEdge) return;
+            const a = G2.nodes[e.a], b = G2.nodes[e.b], line = gEdge.querySelector('line'), label = gEdge.querySelector('text');
+            line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+            line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+            label.setAttribute('x', (a.x + b.x) / 2); label.setAttribute('y', (a.y + b.y) / 2 - 6);
+          });
         });
-        svg.addEventListener('pointerup', () => { drag = null; setTimeout(() => { dragMoved = false; }, 50); });
+        svg.addEventListener('pointerup', () => { drag = null; setTimeout(() => { dragMoved = false; }, 60); });
         svg.addEventListener('pointercancel', () => { drag = null; });
       }
 
-      let dragMoved = false;
-      function run() {
-        stop();
-        steps = algo === 'bfs' ? bfs(g, start) : algo === 'dfs' ? dfs(g, start) : algo === 'dijkstra' ? dijkstra(g, start) : kruskal(g);
-        at = 0;
-        paint();
-      }
-      function toggle() {
-        if (timer) return stop();
-        timer = setInterval(() => {
-          if (at >= steps.length - 1) { stop(); return; }
-          at++; paint();
-        }, 750);
-        paint();
-      }
-      function stop() { if (timer) { clearInterval(timer); timer = null; } }
-
-      run();
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const next = build(input.value);
+        if (next.error) { say(next.error, false); return; }
+        edgeText = input.value;
+        built = next;
+        start = 0;
+        input.value = edgeText;
+        say('Running your graph: ' + next.g.nodes.length + ' nodes, ' + next.g.edges.length + ' edges.', true);
+        run(true);
+        refresh3d();
+      });
+      host.querySelector('[data-gp-example]').addEventListener('click', () => {
+        edgeText = DEFAULT_EDGES;
+        built = build(edgeText);
+        input.value = '';
+        start = 0;
+        say('Back to the built-in example: ' + edgeText + '.', true);
+        run(true);
+        refresh3d();
+      });
+      run(true);
     }
 
-    return { mount, bfs, dfs, dijkstra, kruskal, seed };
+    return { mount, bfs, dfs, dijkstra, kruskal, build };
   })();
-
 
   /* ============================================================
      RACE MODE
@@ -337,9 +461,45 @@ const Labs = (function () {
     const ALGOS = [['bubble', 'Bubble'], ['selection', 'Selection'], ['insertion', 'Insertion'], ['merge', 'Merge'], ['quick', 'Quick']];
 
     function mount(host) {
+      const DEMO = [5, 2, 4, 1, 8, 3, 7, 6];
       let left = 'bubble', right = 'quick';
-      let data = [5, 2, 4, 1, 8, 3, 7, 6];
+      let data = DEMO.slice();
       let lf = [], rf = [], li = 0, ri = 0, timer = null, doneL = false, doneR = false, speed = 380;
+      host.innerHTML =
+        '<form class="viz-custom" data-race-custom novalidate>' +
+          '<div class="viz-custom-row">' +
+            '<label class="viz-custom-label" for="raceValues">Your own numbers</label>' +
+            '<input id="raceValues" class="viz-custom-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="' + DEMO.join(', ') + '" data-race-input aria-describedby="raceValues-msg">' +
+            '<button class="btn sm primary" type="submit">Use mine</button>' +
+            '<button class="btn sm" type="button" data-race-example>Example</button>' +
+          '</div>' +
+          '<p class="viz-custom-msg" id="raceValues-msg" data-race-msg role="status" aria-live="polite"></p>' +
+        '</form>' +
+        '<div data-race-live></div>';
+      const live = host.querySelector('[data-race-live]');
+      const rForm = host.querySelector('[data-race-custom]');
+      const rInput = host.querySelector('[data-race-input]');
+      const rMsg = host.querySelector('[data-race-msg]');
+      const say = (text, ok) => {
+        rMsg.textContent = text;
+        rMsg.className = 'viz-custom-msg ' + (ok ? 'ok' : 'bad');
+        rInput.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      };
+      rForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const res = Viz.parseList(rInput.value, { algo: 'bubble' });
+        if (!res.ok) { say(res.error, false); return; }
+        rInput.value = res.values.join(', ');
+        data = res.values.slice();
+        reset(false);
+        say(res.note + ' Both sorts race on exactly those numbers.', true);
+      });
+      host.querySelector('[data-race-example]').addEventListener('click', () => {
+        rInput.value = '';
+        data = DEMO.slice();
+        reset(false);
+        say('Back to the built-in example: ' + DEMO.join(', ') + '.', true);
+      });
 
       function framesFor(algo) { return Viz.framesFor({ type: 'bars', algo, input: data.slice() }); }
 
@@ -380,7 +540,7 @@ const Labs = (function () {
       }
 
       function paint() {
-        host.innerHTML =
+        live.innerHTML =
           '<div class="rc-controls">' +
             '<label class="rc-pick">left<select data-side="l">' + ALGOS.map(a => '<option value="' + a[0] + '"' + (a[0] === left ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select></label>' +
             '<label class="rc-pick">right<select data-side="r">' + ALGOS.map(a => '<option value="' + a[0] + '"' + (a[0] === right ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select></label>' +
@@ -391,13 +551,14 @@ const Labs = (function () {
           verdict() +
           '<p class="rc-hint">Same array, same clock, one step each per tick. The counters are the real ones from each algorithm, so the comparison is the algorithm and nothing else.</p>';
 
-        host.querySelectorAll('[data-side]').forEach(sel => sel.addEventListener('change', e => {
+        live.querySelectorAll('[data-side]').forEach(sel => sel.addEventListener('change', e => {
           if (e.target.dataset.side === 'l') left = e.target.value; else right = e.target.value;
           reset(false);
         }));
-        host.querySelectorAll('[data-rc]').forEach(btn => btn.addEventListener('click', () => {
+        live.querySelectorAll('[data-rc]').forEach(btn => btn.addEventListener('click', () => {
           if (btn.dataset.rc === 'play') return toggle();
           reset(true);
+          say('Fresh random data for the next race.', true);
         }));
       }
 
@@ -741,15 +902,75 @@ const Labs = (function () {
     }
 
     function mount(host) {
-      let kind = 'fib', steps = fibSteps(5), at = 0, timer = null;
+      let kind = 'fib', fibN = 5, mergeInput = [5, 2, 9, 1, 6, 3], steps = fibSteps(5), at = 0, timer = null;
       const view = () => steps[Math.min(at, steps.length - 1)];
+      host.innerHTML =
+        '<form class="viz-custom" data-rec-custom novalidate>' +
+          '<div class="viz-custom-row">' +
+            '<label class="viz-custom-label" for="recValues" data-rec-label>Your own numbers</label>' +
+            '<input id="recValues" class="viz-custom-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="5" data-rec-input aria-describedby="recValues-msg">' +
+            '<button class="btn sm primary" type="submit">Use mine</button>' +
+            '<button class="btn sm" type="button" data-rec-example>Example</button>' +
+          '</div>' +
+          '<p class="viz-custom-msg" id="recValues-msg" data-rec-msg role="status" aria-live="polite"></p>' +
+        '</form>' +
+        '<div data-rec-live></div>';
+      const live = host.querySelector('[data-rec-live]');
+      const rForm = host.querySelector('[data-rec-custom]');
+      const rInput = host.querySelector('[data-rec-input]');
+      const rLabel = host.querySelector('[data-rec-label]');
+      const rMsg = host.querySelector('[data-rec-msg]');
+      const say = (text, ok) => {
+        rMsg.textContent = text;
+        rMsg.className = 'viz-custom-msg ' + (ok ? 'ok' : 'bad');
+        rInput.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      };
+      const relabel = () => {
+        rLabel.textContent = kind === 'fib' ? 'Which fib?' : 'Your own numbers';
+        rInput.placeholder = kind === 'fib' ? '5' : mergeInput.join(', ');
+        if (kind === 'fib') rInput.value = '';
+      };
+      rForm.addEventListener('submit', e => {
+        e.preventDefault();
+        if (kind === 'fib') {
+          const raw = rInput.value.trim();
+          if (!raw) { say('Type a whole number for n, from 1 to 12.', false); return; }
+          if (!/^\d+$/.test(raw)) { say('\u201c' + raw + '\u201d is not a whole number. fib takes a single number.', false); return; }
+          const n = Number(raw);
+          if (n < 1 || n > 12) { say('Keep n between 1 and 12: fib grows so fast that past 12 the trace runs to thousands of steps.', false); return; }
+          fibN = n;
+          steps = fibSteps(n);
+          at = 0;
+          paint();
+          say('Tracing fib(' + n + '): ' + steps.length + ' frames of trace, ' + (steps[steps.length - 1].log) + '.', true);
+          return;
+        }
+        const res = Viz.parseList(rInput.value, { algo: 'merge' });
+        if (!res.ok) { say(res.error, false); return; }
+        mergeInput = res.values.slice();
+        rInput.value = mergeInput.join(', ');
+        steps = mergeSteps(mergeInput);
+        at = 0;
+        paint();
+        say(res.note + ' Watch the stack go down to a single element before any merging happens.', true);
+      });
+      host.querySelector('[data-rec-example]').addEventListener('click', () => {
+        fibN = 5;
+        mergeInput = [5, 2, 9, 1, 6, 3];
+        steps = kind === 'fib' ? fibSteps(fibN) : mergeSteps(mergeInput);
+        at = 0;
+        relabel();
+        paint();
+        say(kind === 'fib' ? 'Back to fib(5).' : 'Back to the example array: ' + mergeInput.join(', ') + '.', true);
+      });
+      relabel();
 
       function paint() {
         const v = view();
-        host.innerHTML =
+        live.innerHTML =
           '<div class="rc-controls">' +
             '<div class="bo-algos">' +
-              '<button class="btn sm' + (kind === 'fib' ? ' primary' : '') + '" data-rec="fib">fib(5)</button>' +
+              '<button class="btn sm' + (kind === 'fib' ? ' primary' : '') + '" data-rec="fib">fib(' + fibN + ')</button>' +
               '<button class="btn sm' + (kind === 'merge' ? ' primary' : '') + '" data-rec="merge">mergeSort</button>' +
             '</div>' +
             '<div class="gp-play">' +
@@ -765,12 +986,12 @@ const Labs = (function () {
           '<p class="gp-log">' + v.log + '</p>' +
           '<p class="gp-hint">the frame on top is the call running now · depth ' + v.stack.length + '</p>';
 
-        host.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => {
+        live.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => {
           kind = b.dataset.rec;
-          steps = kind === 'fib' ? fibSteps(5) : mergeSteps([5, 2, 4, 1, 8, 3]);
-          at = 0; stop(); paint();
+          steps = kind === 'fib' ? fibSteps(fibN) : mergeSteps(mergeInput);
+          at = 0; stop(); relabel(); paint();
         }));
-        host.querySelectorAll('[data-rs]').forEach(b => b.addEventListener('click', () => {
+        live.querySelectorAll('[data-rs]').forEach(b => b.addEventListener('click', () => {
           const k = b.dataset.rs;
           if (k === 'play') return toggle();
           stop();
@@ -853,8 +1074,57 @@ const Labs = (function () {
     }
 
     function mount(host) {
-      let seq = [10, 20, 30, 40, 50, 25];
+      const DEMO = [10, 20, 30, 40, 50, 25];
+      let seq = DEMO.slice();
       let steps = [], at = 0;
+      let live = null;
+      host.innerHTML =
+        '<form class="viz-custom" data-avl-custom novalidate>' +
+          '<div class="viz-custom-row">' +
+            '<label class="viz-custom-label" for="avlValues">Your own numbers</label>' +
+            '<input id="avlValues" class="viz-custom-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="' + DEMO.join(', ') + '" data-avl-input aria-describedby="avlValues-msg">' +
+            '<button class="btn sm primary" type="submit">Use mine</button>' +
+            '<button class="btn sm" type="button" data-avl-example>Example</button>' +
+          '</div>' +
+          '<p class="viz-custom-msg" id="avlValues-msg" data-avl-msg role="status" aria-live="polite"></p>' +
+        '</form>' +
+        '<div class="viz-3d" data-avl-3d hidden></div>' +
+        '<div data-avl-live></div>';
+      live = host.querySelector('[data-avl-live]');
+      const avl3dHost = host.querySelector('[data-avl-3d]');
+      let avl3d = null, avl3dOn = false;
+      const avl3dRefresh = () => {
+        if (!avl3dOn || !avl3d) return;
+        const st = steps[Math.min(at, steps.length - 1)];
+        avl3d.update(ThreeD.Scenes.tree({ tree: st.tree, hi: st.act != null ? { [st.act]: 'vis' } : {}, cap: st.log }), st.log);
+      };
+      const form = host.querySelector('[data-avl-custom]');
+      const input = host.querySelector('[data-avl-input]');
+      const msg = host.querySelector('[data-avl-msg]');
+      const say = (text, ok) => {
+        msg.textContent = text;
+        msg.className = 'viz-custom-msg ' + (ok ? 'ok' : 'bad');
+        input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      };
+      const use = values => {
+        seq = values.slice();
+        steps = build(seq);
+        at = 0;
+        paint();
+      };
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const res = Viz.parseList(input.value, { algo: 'tree3d' });
+        if (!res.ok) { say(res.error, false); return; }
+        input.value = res.values.join(', ');
+        use(res.values);
+        say(res.note + ' Inserted in that order, so you can see which insertions trigger which rotation.', true);
+      });
+      host.querySelector('[data-avl-example]').addEventListener('click', () => {
+        input.value = '';
+        use(DEMO);
+        say('Back to the built-in example: ' + DEMO.join(', ') + '.', true);
+      });
 
       function build(values) {
         steps = [];
@@ -872,7 +1142,7 @@ const Labs = (function () {
       function paint() {
         const st = steps[Math.min(at, steps.length - 1)];
         const t = st.tree;
-        host.innerHTML =
+        live.innerHTML =
           '<div class="rc-controls">' +
             '<div class="gp-play">' +
               '<button class="btn sm" data-avl="prev" aria-label="Previous step">' + Viz.ICON.prev + '</button>' +
@@ -880,6 +1150,7 @@ const Labs = (function () {
               '<button class="btn sm" data-avl="next" aria-label="Next step">' + Viz.ICON.next + '</button>' +
             '</div>' +
             '<button class="btn sm" data-avl="again">Replay</button>' +
+            '<button class="btn sm' + (avl3dOn ? ' primary' : '') + '" type="button" data-avl3d aria-pressed="' + (avl3dOn ? 'true' : 'false') + '" title="Fly through the tree in 3D">3D</button>' +
             '<span class="gp-count">step ' + (at + 1) + ' / ' + steps.length + '</span>' +
           '</div>' +
           '<svg class="gp-svg" viewBox="0 0 400 ' + Math.max(120, t.h) + '" role="img" aria-label="AVL tree">' +
@@ -891,7 +1162,19 @@ const Labs = (function () {
           '<p class="gp-log">' + st.log + '</p>' +
           '<p class="gp-hint">the small number beside each node is its balance factor: left height minus right height, kept in −1..1</p>';
 
-        host.querySelectorAll('[data-avl]').forEach(b => b.addEventListener('click', () => {
+        const three = live.querySelector('[data-avl3d]');
+        if (three && ThreeD && ThreeD.Stage) three.addEventListener('click', () => {
+          avl3dOn = !avl3dOn;
+          avl3dHost.hidden = !avl3dOn;
+          if (avl3dOn) {
+            if (!avl3d) avl3d = ThreeD.Stage.mount(avl3dHost, {});
+            avl3d.refit();
+            avl3dRefresh();
+          }
+          paint();
+        });
+        avl3dRefresh();
+        live.querySelectorAll('[data-avl]').forEach(b => b.addEventListener('click', () => {
           const k = b.dataset.avl;
           if (k === 'next') at = Math.min(steps.length - 1, at + 1);
           if (k === 'prev') at = Math.max(0, at - 1);
@@ -924,32 +1207,28 @@ const Labs = (function () {
      ============================================================ */
   const Exam = (function () {
     const KEY = 'datalab-exam-v1';
-    const BANK = [
-      { id: 'q1', topic: 'Arrays', q: 'Why is arr[i] O(1) while inserting at position i is O(n)?', options: ['Access is one multiply and one add; insertion has to shift every element after the gap', 'Access is cached by the CPU and insertion is not', 'Insertion needs a lock on the array', 'Access uses a hash function'], a: 0, why: 'The address of element i is base + i × sizeof(element), so access needs no search. Inserting leaves a gap that every later element has to move into.' },
-      { id: 'q2', topic: 'Big-O', q: 'An algorithm does 4n² + 100n + 50 operations. What is its complexity?', options: ['O(n)', 'O(n log n)', 'O(n²)', 'O(n³)'], a: 2, why: 'The fastest growing term wins and constants drop, so 4n² dominates: O(n²).' },
-      { id: 'q3', topic: 'Big-O', q: 'What does O(1) space mean for a sort?', options: ['It uses one variable', 'Extra memory does not grow with n', 'It runs in one second', 'It never allocates memory at all'], a: 1, why: 'O(1) space means the extra memory is constant with respect to n, not that it allocates nothing.' },
-      { id: 'q4', topic: 'Searching', q: 'What must be true before binary search can be used?', options: ['The array is sorted', 'The array has no duplicates', 'The array is a linked list', 'The array length is a power of two'], a: 0, why: 'Binary search discards half the range each step, which only works if order tells you which half can contain the key.' },
-      { id: 'q5', topic: 'Searching', q: 'How many comparisons does binary search need in the worst case for n = 1024?', options: ['10', '32', '512', '1024'], a: 0, why: 'It halves each time: log2(1024) = 10 comparisons, plus one for the final check depending on the loop form.' },
-      { id: 'q6', topic: 'Sorting', q: 'Which sort is stable?', options: ['Selection sort', 'Quick sort with Lomuto partition', 'Insertion sort', 'Heap sort'], a: 2, why: 'Insertion sort only moves an element past elements that are strictly bigger, so equal keys keep their order.' },
-      { id: 'q7', topic: 'Sorting', q: 'What is the worst case of quick sort with the last element as pivot?', options: ['O(n log n)', 'O(n²)', 'O(n)', 'O(log n)'], a: 1, why: 'On sorted or reversed input the pivot is always the smallest or largest, so the partitions are 0 and n−1: O(n²).' },
-      { id: 'q8', topic: 'Sorting', q: 'Merge sort uses extra memory. How much?', options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'], a: 2, why: 'The merge step needs a temporary buffer the size of the merged range, so O(n) extra space overall.' },
-      { id: 'q9', topic: 'Sorting', q: 'Which sort is best on data that is already nearly sorted?', options: ['Bubble sort without the early exit', 'Insertion sort', 'Selection sort', 'Quick sort with median-of-three'], a: 1, why: 'Insertion sort moves each element past only the bigger ones, so nearly sorted data is close to one comparison per element: O(n).' },
-      { id: 'q10', topic: 'Linked lists', q: 'Why is inserting at the head of a linked list O(1)?', options: ['Because the list is sorted', 'Two pointer writes, no shifting', 'Because the head is cached', 'Because the list is small'], a: 1, why: 'Point the new node at the old head and move head: two writes, independent of length.' },
-      { id: 'q11', topic: 'Linked lists', q: 'What does a doubly linked list give you that a singly linked one does not?', options: ['O(1) insert at head', 'O(1) delete when you hold the node', 'Less memory per node', 'Faster traversal forward'], a: 1, why: 'With prev you can rewire the predecessor without walking to find it, so deleting a node you already hold is O(1).' },
-      { id: 'q12', topic: 'Stack', q: 'Which problem is a stack the natural fit for?', options: ['Printing a queue in order', 'Checking balanced brackets', 'Round robin scheduling', 'Breadth first search'], a: 1, why: 'Brackets close in the reverse order they opened, which is exactly last in first out.' },
-      { id: 'q13', topic: 'Queue', q: 'Why does a circular queue wrap head and tail with % capacity?', options: ['To sort the elements', 'To reuse the slots freed at the front', 'To make the queue thread safe', 'To avoid using an array'], a: 1, why: 'Without wrapping, tail hits the end and the queue reports full while the front half is empty. The modulo reuses those slots.' },
-      { id: 'q14', topic: 'Hashing', q: 'What is the average lookup cost in a hash table with chaining?', options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'], a: 0, why: 'Average O(1) while the load factor is controlled; it degrades to O(n) if every key lands in one chain.' },
-      { id: 'q15', topic: 'Hashing', q: 'What happens when the load factor gets too high?', options: ['Lookups get slower because chains get longer', 'The keys are deleted', 'The hash function changes automatically', 'Nothing, it is only a warning'], a: 0, why: 'More keys per bucket means longer chains and more comparisons per lookup, which is why tables rehash.' },
-      { id: 'q16', topic: 'Trees', q: 'What is the in-order traversal of a binary search tree?', options: ['The keys in sorted order', 'The keys by depth', 'The keys in insertion order', 'The keys in reverse sorted order'], a: 0, why: 'Left, node, right visits every key in ascending order, which is the property that makes a BST searchable.' },
-      { id: 'q17', topic: 'Trees', q: 'What is the worst-case height of a plain binary search tree with n nodes?', options: ['log n', 'n', 'n log n', '1'], a: 1, why: 'Insert sorted keys and every node has one child: the tree is a linked list and the height is n.' },
-      { id: 'q18', topic: 'Trees', q: 'Which traversal do you need to free a tree safely?', options: ['In-order', 'Pre-order', 'Post-order', 'Level-order'], a: 2, why: 'Post-order frees both children before the parent, so you never touch freed memory.' },
-      { id: 'q19', topic: 'Graphs', q: 'BFS uses which structure?', options: ['A stack', 'A queue', 'A priority queue', 'A hash table'], a: 1, why: 'A queue gives first in first out, so nodes are visited in order of distance from the start.' },
-      { id: 'q20', topic: 'Graphs', q: 'What does Dijkstra need that BFS does not?', options: ['A sorted graph', 'Edge weights and a priority queue', 'A stack', 'A hash table'], a: 1, why: 'Dijkstra always settles the cheapest unsettled node, which needs weights and a priority queue; BFS only counts edges.' },
-      { id: 'q21', topic: 'Graphs', q: 'Why does Kruskal need union-find?', options: ['To sort the edges', 'To detect whether two ends are already connected', 'To compute distances', 'To store the adjacency list'], a: 1, why: 'An edge is skipped when its ends are already in the same component, and union-find answers that in near constant time.' },
-      { id: 'q22', topic: 'Pointers', q: 'What is a dangling pointer?', options: ['A pointer that points at freed memory', 'A pointer set to nullptr', 'A pointer to a local variable', 'A pointer with no type'], a: 0, why: 'The block was freed but the pointer still holds the old address, so using it is undefined behaviour even though the number looks valid.' },
-      { id: 'q23', topic: 'Memory', q: 'Why does a struct with an int, a double and a char take more than 13 bytes?', options: ['The compiler adds padding to keep each field aligned', 'The struct stores type names', 'Pointers are stored with it', 'It does not, it is exactly 13'], a: 0, why: 'Each field must start on an address that is a multiple of its alignment, so gaps appear, and the total is rounded up to the struct alignment.' },
-      { id: 'q24', topic: 'Memory', q: 'On a little endian machine, the int 0x0000002A is stored as', options: ['2A 00 00 00', '00 00 00 2A', '2A 00 2A 00', 'AA 00 00 00'], a: 0, why: 'Little endian stores the least significant byte first, so 2A leads.' },
-    ];
+    const BANK = (typeof QUESTION_BANK !== 'undefined' && QUESTION_BANK.length) ? QUESTION_BANK : [];
+    const LEVELS = { recall: 'recall', applied: 'applied', hard: 'exam hard' };
+
+    const norm = t => String(t == null ? '' : t)
+      .toLowerCase()
+      .replace(/[\[\](){}]/g, ' ')
+      .replace(/\s*,\s*/g, ',')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    function markShort(q, text) {
+      const given = norm(text);
+      if (!given) return false;
+      return (q.accept || []).some(a => {
+        const want = norm(a);
+        if (given === want) return true;
+        // a number written with extra words around it still counts
+        const gn = given.match(/-?\d+(\.\d+)?/), wn = want.match(/-?\d+(\.\d+)?/);
+        if (gn && wn && want.replace(/\d+(\.\d+)?/, '') === '' ) return Number(gn[0]) === Number(wn[0]);
+        return false;
+      });
+    }
 
     function load() {
       try { return JSON.parse(localStorage.getItem(KEY)) || { boxes: {}, wrong: [], seen: 0, right: 0 }; }
@@ -959,50 +1238,92 @@ const Labs = (function () {
 
     function mount(host) {
       const st = load();
-      let idx = 0, answered = null, order = BANK.map((_, i) => i);
+      let idx = 0, answered = null, wasRight = false, typed = '', order = BANK.map((_, i) => i);
+
+      const boxOf = i => st.boxes[BANK[i].id] || 1;
 
       function pick() {
-        // box 1 first, then 2, then 3: the Leitner order
-        const boxOf = i => st.boxes[BANK[i].id] || 1;
-        order = BANK.map((_, i) => i).sort((a, b) => boxOf(a) - boxOf(b));
+        order = BANK.map((_, i) => i).sort((a, b) => boxOf(a) - boxOf(b) || a - b);
         idx = 0;
         answered = null;
+        wasRight = false;
+        typed = '';
+      }
+
+      function record(q, right) {
+        st.seen++;
+        if (right) {
+          st.right++;
+          st.boxes[q.id] = Math.min(3, (st.boxes[q.id] || 1) + 1);
+          st.wrong = st.wrong.filter(x => x !== q.id);
+        } else {
+          st.boxes[q.id] = 1;
+          if (st.wrong.indexOf(q.id) === -1) st.wrong.push(q.id);
+        }
+        save(st);
+      }
+
+      function whyBlock(q, right, chosen) {
+        let extra = '';
+        if (!right && q.type === 'mcq' && q.wrong && q.wrong[chosen]) {
+          extra = '<p class="ex-wrong-why"><b>Why that one is wrong:</b> ' + q.wrong[chosen] + '</p>';
+        }
+        return '<div class="ex-why"><b>' + (right ? 'Correct.' : 'Not quite.') + '</b> ' + q.why +
+          (q.type === 'short' ? ' <b>The answer:</b> ' + q.answer : '') + extra + '</div>';
       }
 
       function paint() {
         const q = BANK[order[idx]];
         const box = st.boxes[q.id] || 1;
         const due = Object.keys(st.boxes).filter(k => st.boxes[k] === 1).length;
+        const right = wasRight;
+        const body = q.type === 'short'
+          ? '<div class="ex-short"><label class="ex-short-label" for="exAnswer">Your answer</label>' +
+            '<input id="exAnswer" class="viz-custom-input" type="text" autocomplete="off" spellcheck="false" value="' + String(typed).replace(/"/g, '&quot;') + '" data-ex-input' + (answered !== null ? ' disabled' : '') + '>' +
+            (answered === null ? '<button class="btn sm primary" type="button" data-ex="check">Check it</button>' : '') + '</div>'
+          : '<div class="ex-options">' + q.options.map((o, i) =>
+              '<button class="ex-opt' + (answered !== null ? (i === q.a ? ' right' : (i === answered ? ' wrong' : '')) : '') + '" data-opt="' + i + '"' + (answered !== null ? ' disabled' : '') + '>' + o + '</button>').join('') + '</div>';
+
         host.innerHTML =
           '<div class="ex-top"><span class="ex-count">question ' + (idx + 1) + ' of ' + BANK.length + '</span>' +
             '<span class="ex-stats">seen ' + st.seen + ' · right ' + st.right + ' · box 1 ' + due + ' · wrong list ' + st.wrong.length + '</span></div>' +
-          '<div class="ex-q"><span class="ex-topic">' + q.topic + '</span><h3>' + q.q + '</h3></div>' +
-          '<div class="ex-options">' + q.options.map((o, i) =>
-            '<button class="ex-opt' + (answered !== null ? (i === q.a ? ' right' : (i === answered ? ' wrong' : '')) : '') + '" data-opt="' + i + '">' + o + '</button>').join('') + '</div>' +
-          (answered !== null ? '<div class="ex-why"><b>' + (answered === q.a ? 'Correct.' : 'Not quite.') + '</b> ' + q.why + '</div>' +
-            '<button class="btn sm primary" data-ex="next">Next question</button>' : '') +
+          '<div class="ex-q"><span class="ex-topic">' + q.topic + '</span><span class="ex-level lv-' + q.level + '">' + (LEVELS[q.level] || q.level) + '</span>' +
+            '<span class="ex-kind">' + (q.type === 'short' ? 'short answer' : q.type === 'trace' ? 'trace the code' : 'multiple choice') + '</span>' +
+            '<h3>' + q.q + '</h3></div>' +
+          (q.code ? '<pre class="ex-code"><code>' + q.code.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</code></pre>' : '') +
+          body +
+          (answered !== null ? whyBlock(q, right, answered) + '<button class="btn sm primary" data-ex="next">Next question</button>' : '') +
           '<p class="gp-hint">box ' + box + ' of 3 · get it right and it moves up a box and comes back later, miss it and it drops to box 1</p>';
 
         host.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => {
           if (answered !== null) return;
-          answered = Number(b.dataset.opt);
-          st.seen++;
-          if (answered === q.a) {
-            st.right++;
-            st.boxes[q.id] = Math.min(3, (st.boxes[q.id] || 1) + 1);
-            st.wrong = st.wrong.filter(x => x !== q.id);
-          } else {
-            st.boxes[q.id] = 1;
-            if (st.wrong.indexOf(q.id) === -1) st.wrong.push(q.id);
-          }
-          save(st);
+          const chosen = Number(b.dataset.opt);
+          answered = chosen;
+          wasRight = chosen === q.a;
+          record(q, wasRight);
           paint();
         }));
+
+        const input = host.querySelector('[data-ex-input]');
+        if (input) {
+          input.addEventListener('input', e => { typed = e.target.value; });
+          input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+        }
+        const check = host.querySelector('[data-ex="check"]');
+        if (check) check.addEventListener('click', () => {
+          if (answered !== null) return;
+          wasRight = markShort(q, typed);
+          answered = 'short';
+          record(q, wasRight);
+          paint();
+        });
         const next = host.querySelector('[data-ex="next"]');
         if (next) next.addEventListener('click', () => {
           idx++;
-          if (idx >= BANK.length) { pick(); }
+          if (idx >= BANK.length) pick();
           answered = null;
+          wasRight = false;
+          typed = '';
           paint();
         });
       }

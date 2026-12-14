@@ -486,6 +486,7 @@ const Viz = (function () {
     queueOps:     { min: 1, max: 5, hint: 'the ring has 8 slots and the demo also enqueues two more' },
     hashOps:      { min: 2, max: 10 },
     bstInsert:    { min: 2, max: 8 },
+    tree3d:       { min: 3, max: 12, hint: 'a tree needs at least three values' },
   };
 
   function parseList(text, o) {

@@ -1,28 +1,50 @@
 /* DataLab · offline shell
-   Cache first for the app itself, so the whole site works with no
-   network once it has been opened. Bump CACHE when the files change. */
-const CACHE = 'datalab-v7';
+   Network first: while the visitor is online they always get the current
+   build, so a deploy is never hidden behind an old cache. The cache is only
+   the fallback for when the network is gone. Bump CACHE whenever the file
+   list changes. */
+const CACHE = 'datalab-v9';
 const FILES = [
-  './', './index.html', './styles.css', './data.js', './viz.js',
+  './', './index.html', './styles.css', './data.js', './viz.js', './questions.js',
   './three3d.js', './labs.js', './app.js', './favicon.svg',
   './manifest.json',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+function fresh(request) {
+  return fetch(request).then(res => {
+    if (res && res.ok && res.type === 'basic') {
       const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match('./index.html')))
-  );
+      caches.open(CACHE).then(c => c.put(request, copy)).catch(() => {});
+    }
+    return res;
+  });
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fresh(req).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+  if (new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(fresh(req).catch(() => caches.match(req)));
 });

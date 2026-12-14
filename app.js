@@ -181,7 +181,18 @@ function mountVizs(root) {
     $('[data-v="next"]', panel).addEventListener('click', () => player.next());
     $('[data-v="reset"]', panel).addEventListener('click', () => player.reset());
     const sp = $('[data-speed]', panel);
-    if (sp) sp.addEventListener('input', e => player.setSpeed(1300 - Number(e.target.value)));
+    if (sp) {
+      const paintSlider = () => {
+        const min = Number(sp.min) || 180, max = Number(sp.max) || 1200;
+        const pct = Math.round(((Number(sp.value) - min) / (max - min)) * 100);
+        sp.style.setProperty('--val', pct + '%');
+      };
+      paintSlider();
+      sp.addEventListener('input', e => {
+        paintSlider();
+        player.setSpeed(1300 - Number(e.target.value));
+      });
+    }
     panel._player = player;
   });
 }

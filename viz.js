@@ -235,7 +235,7 @@ const Viz = (function () {
     snap('cur is nullptr, traversal ends. Cost: O(n)', {});
     nodes = [5, ...nodes];
     snap('insertAtBeginning(5): new node points at the old head, then head moves', { 0: 'new' });
-    const target = 30;
+    const target = nodes.indexOf(30) !== -1 ? 30 : nodes[nodes.length - 1];
     let idx = nodes.indexOf(target);
     for (let i = 0; i <= idx; i++) snap(`search for ${target}: checking ${nodes[i]}`, { [i]: 'cur' });
     snap(`found ${target} at position ${idx}`, { [idx]: 'hit' });
@@ -252,7 +252,7 @@ const Viz = (function () {
     snap('every node holds next and prev, so the chain runs both ways');
     for (let i = 0; i < nodes.length; i++) snap(`forward: ${nodes[i]}`, { [i]: 'cur' });
     for (let i = nodes.length - 1; i >= 0; i--) snap(`backward: ${nodes[i]} via prev`, { [i]: 'cur' });
-    const target = 20, idx = nodes.indexOf(target);
+    const target = nodes.indexOf(20) !== -1 ? 20 : nodes[nodes.length - 1], idx = nodes.indexOf(target);
     snap(`delete ${target} with only the node in hand: prev->next and next->prev are rewired`, { [idx]: 'dead' });
     nodes.splice(idx, 1);
     snap('one node gone, no walk needed to find the predecessor: O(1)', {});
@@ -373,6 +373,51 @@ const Viz = (function () {
     input.forEach(insert);
     snap('inorder traversal of this tree prints the values in sorted order');
     return f;
+  }
+
+  /* ---------- your own numbers ---------- */
+  const LIST_RULES = {
+    arrayOps:     { min: 4, max: 10, hint: 'the insert and delete steps need a few elements to move' },
+    linearSearch: { min: 2, max: 10 },
+    binarySearch: { min: 2, max: 10, sorted: true },
+    bubble:       { min: 2, max: 10 },
+    selection:    { min: 2, max: 10 },
+    insertion:    { min: 2, max: 10 },
+    merge:        { min: 2, max: 10 },
+    quick:        { min: 2, max: 10 },
+    listOps:      { min: 2, max: 6 },
+    doublyOps:    { min: 2, max: 6 },
+    stackOps:     { min: 1, max: 6 },
+    queueOps:     { min: 1, max: 5, hint: 'the ring has 8 slots and the demo also enqueues two more' },
+    hashOps:      { min: 2, max: 10 },
+    bstInsert:    { min: 2, max: 8 },
+  };
+
+  function parseList(text, o) {
+    o = o || {};
+    const rule = LIST_RULES[o.algo] || { min: 2, max: 10 };
+    const raw = String(text == null ? '' : text).trim();
+    if (!raw) return { ok: false, error: 'Type a few numbers first, separated by commas or spaces.' };
+    const parts = raw.split(/[\s,;]+/).filter(Boolean);
+    const bad = parts.find(p => !/^\d+$/.test(p));
+    if (bad) return { ok: false, error: '\u201c' + bad + '\u201d is not a whole number. Use digits, separated by commas or spaces.' };
+    let values = parts.map(Number);
+    if (values.some(v => v > 999)) return { ok: false, error: 'Keep every number between 0 and 999.' };
+    if (values.length < rule.min) return { ok: false, error: 'Use at least ' + rule.min + ' numbers' + (rule.hint ? ': ' + rule.hint : '.') };
+    if (values.length > rule.max) return { ok: false, error: 'Use at most ' + rule.max + ' numbers for this one.' };
+    let note = 'Running your numbers: ' + values.join(', ') + '.';
+    if (rule.sorted) {
+      const sorted = values.slice().sort((a, b) => a - b);
+      if (sorted.join() !== values.join()) { values = sorted; note = 'Binary search needs sorted data, so I sorted yours: ' + values.join(', ') + '.'; }
+    }
+    let target = null;
+    if (o.target !== null && o.target !== undefined && String(o.target).trim() !== '') {
+      if (!/^\d+$/.test(String(o.target).trim())) return { ok: false, error: 'The number to find has to be a whole number between 0 and 999.' };
+      target = Number(o.target);
+      if (target > 999) return { ok: false, error: 'The number to find has to be between 0 and 999.' };
+      if (values.indexOf(target) === -1) note += ' ' + target + ' is not in your list, so the run ends by showing that it is not there.';
+    }
+    return { ok: true, values, target, note };
   }
 
   const GEN = {
@@ -540,5 +585,5 @@ const Viz = (function () {
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
   };
 
-  return { framesFor, Player, ICON, RENDER, updateBars };
+  return { framesFor, Player, ICON, RENDER, updateBars, parseList };
 })();

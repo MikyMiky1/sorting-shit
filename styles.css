@@ -16,6 +16,13 @@
   --violet:  #8b5cf6;
   --red:     #ff4d3d;
 
+  /* legacy names used by the component rules */
+  --amber:   var(--yellow);
+  --rose:    var(--red);
+  --emerald: var(--green);
+  --sky:     var(--cyan);
+  --indigo:  var(--magenta);
+
   --ink: #100e12;
   --paper: #fff6e8;
 
@@ -1058,4 +1065,173 @@ tbody tr:hover td { background: color-mix(in srgb, var(--accent) 16%, transparen
 
 @media (prefers-reduced-motion: reduce) {
   .tile:hover, .pager a:hover, .btn:hover { transform: none; }
+}
+
+/* ============================================================
+   MOTION
+   The visualisers are the point of the site, so every step
+   moves rather than jumps. Bars are updated in place and
+   transition; the other structures re-render each step, so
+   their highlights replay a one-shot keyframe.
+   ============================================================ */
+
+:root {
+  --spring: cubic-bezier(.34, 1.45, .5, 1);
+  --snap: cubic-bezier(.22, .9, .3, 1.2);
+}
+
+/* --- bars: height and colour glide between steps --- */
+.vbar {
+  transition:
+    height .42s var(--spring),
+    background-color .22s linear,
+    background .22s linear,
+    transform .26s var(--snap),
+    box-shadow .26s var(--snap);
+  will-change: height, transform;
+  transform-origin: bottom center;
+}
+.vbar.cmp {
+  transform: translateY(-10px) scaleX(1.06);
+  box-shadow: 0 10px 0 -4px color-mix(in srgb, var(--amber, #ffd400) 60%, transparent), 3px 3px 0 var(--line);
+}
+.vbar.swap {
+  transform: translateY(-16px) scaleX(1.1);
+  animation: pop-swap .34s var(--snap);
+}
+.vbar.done {
+  transform: translateY(0) scaleY(1);
+  animation: settle .4s var(--spring);
+}
+.vbar.pivot { transform: translateY(-6px); }
+
+@keyframes pop-swap {
+  0% { transform: translateY(-16px) scaleX(1.1) rotate(-2deg); }
+  55% { transform: translateY(-20px) scaleX(1.16) rotate(2deg); }
+  100% { transform: translateY(-16px) scaleX(1.1) rotate(0); }
+}
+@keyframes settle {
+  0% { transform: scaleY(1.08); }
+  60% { transform: scaleY(.97); }
+  100% { transform: scaleY(1); }
+}
+
+/* --- array cells: flash on compare, bounce on hit --- */
+.cell {
+  transition: transform .26s var(--snap), background .2s linear, color .2s linear, box-shadow .2s linear, opacity .2s linear;
+}
+.cell.cmp { animation: cell-tap .34s var(--snap); }
+.cell.hit { animation: cell-hit .5s var(--snap); }
+.cell.window { box-shadow: 0 0 0 3px var(--line) inset; }
+.cell.dim { transform: scale(.94); }
+
+@keyframes cell-tap {
+  0% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes cell-hit {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18) rotate(-3deg); }
+  70% { transform: scale(.96) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* --- pointers slide under the cells --- */
+.ptr span {
+  transition: transform .26s var(--snap);
+  animation: ptr-in .3s var(--snap);
+}
+@keyframes ptr-in {
+  from { transform: translateY(-8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* --- linked list nodes --- */
+.node { transition: transform .3s var(--snap), background .22s linear, opacity .25s linear, box-shadow .25s var(--snap); }
+.node.cur { animation: node-focus .34s var(--snap); }
+.node.new { animation: node-in .45s var(--spring); }
+.node.hit { animation: cell-hit .5s var(--snap); }
+.node.dead { animation: node-out .4s var(--snap) forwards; }
+
+@keyframes node-focus {
+  0% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.05); }
+  100% { transform: translateY(-4px) scale(1); }
+}
+@keyframes node-in {
+  0% { transform: translateX(-26px) scale(.7) rotate(-6deg); opacity: 0; }
+  70% { transform: translateX(4px) scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: translateX(0) scale(1) rotate(0); }
+}
+@keyframes node-out {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.7) rotate(8deg) translateY(10px); opacity: 0; }
+}
+
+/* --- stack plates --- */
+.plate { transition: transform .3s var(--spring), background .2s linear, opacity .25s linear; }
+.plate.push { animation: plate-in .42s var(--spring); }
+.plate.pop { animation: plate-out .42s var(--snap); }
+.plate.top { transform: translateY(-2px) scale(1.02); }
+
+@keyframes plate-in {
+  0% { transform: translateY(-34px) scale(.86); opacity: 0; }
+  70% { transform: translateY(3px) scale(1.04); opacity: 1; }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes plate-out {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-40px) scale(.8); opacity: 0; }
+}
+
+/* --- queue slots --- */
+.slot { transition: transform .28s var(--snap), background .2s linear, box-shadow .25s var(--snap), color .2s linear; }
+.slot.act { animation: cell-tap .34s var(--snap); }
+.slot.head { transform: translateY(-4px); }
+.slot.tail { transform: translateY(-4px); }
+
+/* --- hash buckets --- */
+.kv { transition: transform .28s var(--snap), background .2s linear, box-shadow .2s linear; }
+.kv.act { animation: node-in .4s var(--spring); }
+.bucket.act .bucket-idx { animation: cell-tap .34s var(--snap); }
+
+/* --- tree --- */
+.tnode circle {
+  transition: fill .24s linear, stroke .24s linear, r .3s var(--spring), transform .3s var(--snap);
+  transform-box: fill-box; transform-origin: center;
+}
+.tnode.act circle { animation: tree-focus .34s var(--snap); }
+.tnode.vis circle { animation: cell-hit .5s var(--snap); }
+.tedge { transition: stroke .3s linear, opacity .3s linear; }
+@keyframes tree-focus {
+  0% { transform: scale(1); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1.05); }
+}
+
+/* --- the caption ticks in with each step --- */
+.viz-caption { transition: color .2s linear; }
+.viz-bar .viz-caption::before {
+  content: "▸ ";
+  color: var(--accent);
+  font-weight: 900;
+}
+.stat b { animation: tick .3s var(--snap); display: inline-block; }
+@keyframes tick {
+  0% { transform: translateY(-3px) scale(1.12); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* --- buttons get a springy press --- */
+.btn { transition: transform .16s var(--snap), box-shadow .16s var(--snap), background .16s linear; }
+
+/* --- reduced motion: no movement, just state --- */
+@media (prefers-reduced-motion: reduce) {
+  .vbar, .cell, .node, .plate, .slot, .kv, .tnode circle, .ptr span, .stat b {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .vbar.cmp, .vbar.swap, .vbar.done, .vbar.pivot { transform: none !important; }
 }

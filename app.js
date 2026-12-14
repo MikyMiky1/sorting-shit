@@ -308,17 +308,8 @@ function homeHTML() {
   return `
   <div style="--accent:var(--brand);--accent-2:var(--brand-2)">
     <section class="hero">
-      <svg class="hero-wave" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs><clipPath id="waveclip"><path d="M0 0 H1200 V104 C 1040 148 900 76 748 106 C 596 136 452 88 300 116 C 150 144 62 96 0 118 Z"/></clipPath></defs>
-        <g clip-path="url(#waveclip)">
-          <rect x="0" y="0" width="312" height="170" fill="#ff2d95"/>
-          <rect x="312" y="0" width="216" height="170" fill="#2ae0ff"/>
-          <rect x="528" y="0" width="324" height="170" fill="#ffd83d"/>
-          <rect x="852" y="0" width="348" height="170" fill="#ff7a1a"/>
-        </g>
-        <path d="M0 0 H1200 V104 C 1040 148 900 76 748 106 C 596 136 452 88 300 116 C 150 144 62 96 0 118" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
-      </svg>
-      <div class="hero-drips" aria-hidden="true"></div>
+      <div class="hero-edge" aria-hidden="true"></div>
+      <div class="hero-band" aria-hidden="true"></div>
       <div class="hero-tag"><i></i>Built for CF216 · Data Structures</div>
       <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
       <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
@@ -365,10 +356,10 @@ function route() {
   if (view === 'home') main.innerHTML = homeHTML();
   else main.innerHTML = topicHTML(topic);
   document.body.classList.toggle('has-hero', view === 'home');
+  if (view === 'home') { paintWave(); requestAnimationFrame(paintWave); }
 
   mountVizs(main);
   wire(main);
-  seedLayer(document.querySelector('.hero-drips'), 18, { fall: [56, 90], drop: [3.2, 7.4], stagger: 30, size: [6, 12] });
 
   $$('#rail a[data-nav]').forEach(a => {
     if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
@@ -476,7 +467,7 @@ function startShapeBeat() {
   if (window.__shapeTimer) return;
   const beat = () => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.querySelectorAll('.drips span, .hero-drips span').forEach(s => {
+    document.querySelectorAll('.drips span').forEach(s => {
       const next = (Number(s.dataset.shape || 0) + 1) % SHAPES.length;
       s.dataset.shape = String(next);
       s.style.clipPath = SHAPES[next];
@@ -485,42 +476,189 @@ function startShapeBeat() {
   window.__shapeTimer = setInterval(beat, 3400);
 }
 
-function seedDrips() {
-  seedLayer(document.querySelector('.drips'), 20, { fall: [24, 40], drop: [2.6, 6.4], size: [5, 9] });
-  // the hero ones hang off the wave's own edge, in whatever room is left
-  // between the wave and the first line of text, so they never cross it
-  const hero = document.querySelector('.hero');
-  const wave = document.querySelector('.hero-wave');
-  const layer = document.querySelector('.hero-drips');
-  let fall = [40, 70];
-  if (hero && wave && layer) {
-    const kicker = hero.querySelector('.kicker, h1');
-    const hTop = hero.getBoundingClientRect().top;
-    const edge = wave.getBoundingClientRect().bottom - hTop - 30;
-    const textTop = kicker ? kicker.getBoundingClientRect().top - hTop : edge + 80;
-    layer.style.top = Math.max(40, Math.round(edge)) + 'px';
-    const room = Math.max(26, Math.round(textTop - edge - 14));
-    fall = [Math.round(room * 0.45), room];
-    layer.style.height = room + 16 + 'px';
-    layer.style.overflow = 'hidden';
-  }
-  seedLayer(layer, 18, { fall, drop: [3.2, 7.4], stagger: 26, size: [6, 12] });
+/* --- the wave: one sine curve drives both the colour band's mask
+   and the black outline, and both slide by exactly one period so the
+   edge actually undulates instead of sitting still ---------------- */
+const WAVE = { period: 220, amp: 18, base: 96, height: 150 };
+
+function waveY(x) {
+  return WAVE.base + WAVE.amp * Math.sin((x / WAVE.period) * Math.PI * 2);
 }
 
-/* each shape gets its own fall cycle, sway and morph, all out of phase,
-   so nothing ever lines up and the field is always moving */
+function wavePoints(from, to, step) {
+  const pts = [];
+  for (let x = from; x <= to; x += step) pts.push([x, waveY(x)]);
+  return pts;
+}
+
+function paintWave() {
+  const band = document.querySelector('.hero-band');
+  const edge = document.querySelector('.hero-edge');
+  if (!band || !edge) return;
+  const tile = wavePoints(0, WAVE.period, 10);
+  const d = 'M0 0 H' + WAVE.period + ' ' +
+    tile.slice().reverse().map(p => 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + ' Z';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + WAVE.period + ' ' + WAVE.height +
+    '" preserveAspectRatio="none"><path d="' + d + '" fill="#000"/></svg>';
+  const uri = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  [band, edge].forEach(el => {
+    el.style.webkitMaskImage = uri;
+    el.style.maskImage = uri;
+    el.style.webkitMaskSize = WAVE.period + 'px ' + WAVE.height + 'px';
+    el.style.maskSize = WAVE.period + 'px ' + WAVE.height + 'px';
+    el.style.webkitMaskRepeat = 'repeat-x';
+    el.style.maskRepeat = 'repeat-x';
+  });
+}
+
+/* --- the drops: one translucent physics layer behind the whole page.
+   Gravity, gentle hits between the drops themselves, squash and stretch
+   on impact, a soft wobble so they read as liquid. They fall the height
+   of the window and recycle at the top. Nothing is ever in front of
+   content: the canvas sits behind everything. ---------------------- */
+const DROPS = { raf: 0, bodies: [], ctx: null, canvas: null, w: 0, h: 0, last: 0, t: 0 };
+const DROP_COLOURS = ['#ff2d95', '#2ae0ff', '#ffd83d', '#ff7a1a', '#3ddc84', '#8b5cf6'];
+
+function spawnDrop(b, atTop) {
+  b.r = 5 + Math.random() * 6;
+  b.x = b.r + Math.random() * Math.max(40, (DROPS.w || 360) - b.r * 2);
+  b.y = atTop ? -b.r - Math.random() * 120 : -b.r - Math.random() * (DROPS.h || 600) * 0.9;
+  b.vx = (Math.random() - 0.5) * 34;
+  b.vy = 20 + Math.random() * 70;
+  b.sx = 1; b.sy = 1;
+  b.phase = Math.random() * 6.28;
+  b.a = 0.3 + Math.random() * 0.28;
+  b.color = DROP_COLOURS[Math.floor(Math.random() * DROP_COLOURS.length)];
+  return b;
+}
+
+function sizeDrops() {
+  const c = DROPS.canvas;
+  if (!c || !DROPS.ctx) return;
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  DROPS.w = window.innerWidth;
+  DROPS.h = window.innerHeight;
+  c.width = Math.round(DROPS.w * dpr);
+  c.height = Math.round(DROPS.h * dpr);
+  DROPS.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function startDrops() {
+  const c = document.querySelector('.bg-drops');
+  if (!c || DROPS.raf) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ctx = null;
+  try { ctx = c.getContext('2d'); } catch (e) { ctx = null; }
+  if (!ctx) return;
+  DROPS.canvas = c; DROPS.ctx = ctx;
+  paintWave();
+  sizeDrops();
+  const n = window.innerWidth < 700 ? 8 : 11;
+  DROPS.bodies = [];
+  for (let i = 0; i < n; i++) {
+    const b = spawnDrop({}, false);
+    b.y = Math.random() * DROPS.h;          // already spread down the page
+    DROPS.bodies.push(b);
+  }
+  window.addEventListener('resize', () => { sizeDrops(); paintWave(); });
+  DROPS.last = 0;
+  DROPS.raf = requestAnimationFrame(stepDrops);
+}
+
+function stopDrops() {
+  if (DROPS.raf) cancelAnimationFrame(DROPS.raf);
+  DROPS.raf = 0;
+  DROPS.bodies = [];
+}
+
+function stepDrops(now) {
+  if (!DROPS.ctx) return;
+  const ctx = DROPS.ctx;
+  const dt = DROPS.last ? Math.min(0.032, (now - DROPS.last) / 1000) : 0.016;
+  DROPS.last = now;
+  DROPS.t += dt;
+  const w = DROPS.w, h = DROPS.h, bodies = DROPS.bodies;
+  const G = 620;                              // soft, slow, background weight
+
+  for (const b of bodies) {
+    b.vy += G * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.sx += (1 - b.sx) * Math.min(1, dt * 8);
+    b.sy += (1 - b.sy) * Math.min(1, dt * 8);
+    if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.5; }
+    if (b.x > w - b.r) { b.x = w - b.r; b.vx = -Math.abs(b.vx) * 0.5; }
+    if (b.y - b.r > h) spawnDrop(b, true);    // off the bottom, back to the top
+  }
+
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], c = bodies[j];
+      let dx = c.x - a.x, dy = c.y - a.y;
+      const min = a.r + c.r;
+      let d2 = dx * dx + dy * dy;
+      if (d2 >= min * min || d2 === 0) continue;
+      const d = Math.sqrt(d2);
+      const ux = dx / d, uy = dy / d;
+      const push = (min - d) / 2;
+      a.x -= ux * push; a.y -= uy * push;
+      c.x += ux * push; c.y += uy * push;
+      const va = a.vx * ux + a.vy * uy;
+      const vc = c.vx * ux + c.vy * uy;
+      if (va - vc <= 0) continue;
+      const imp = (va - vc) * 0.6;
+      a.vx -= imp * ux; a.vy -= imp * uy;
+      c.vx += imp * ux; c.vy += imp * uy;
+      a.sx = 1.12; a.sy = 0.9;
+      c.sx = 1.12; c.sy = 0.9;
+    }
+  }
+
+  ctx.clearRect(0, 0, w, h);
+  for (const b of bodies) {
+    ctx.globalAlpha = b.a;
+    drawBlob(ctx, b, DROPS.t);
+  }
+  ctx.globalAlpha = 1;
+  DROPS.raf = requestAnimationFrame(stepDrops);
+}
+
+function drawBlob(ctx, b, t) {
+  const n = 14;
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const wob = 1 + 0.15 * Math.sin(3 * a + b.phase + t * 3.1) + 0.06 * Math.sin(5 * a - t * 2);
+    const x = b.x + Math.cos(a) * b.r * wob * b.sx;
+    const y = b.y + Math.sin(a) * b.r * wob * b.sy;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = b.color;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#0d0b12';
+  ctx.stroke();
+}
+
+function seedDrips() {
+  seedLayer(document.querySelector('.drips'), 8, { fall: [10, 22], drop: [3.4, 6.8], size: [4, 7] });
+}
+
+/* the thin strip under the bar on every page: one shape per element,
+   its own fall, sway and silhouette */
 function seedLayer(layer, n, opt) {
   if (!layer || layer.children.length) return;
   opt = opt || {};
   const fall = opt.fall || [40, 60];
   const drop = opt.drop || [3, 6];
+  const sz = opt.size || [5, 11];
   for (let i = 0; i < n; i++) {
     const s = document.createElement('span');
-    const sz = opt.size || [5, 11];
     const size = sz[0] + Math.round(Math.random() * (sz[1] - sz[0]));
     s.style.left = (Math.random() * 97 + 1.5).toFixed(2) + '%';
     s.style.width = size + 'px';
-    s.style.height = (size * (1.5 + Math.random() * 1.6)).toFixed(1) + 'px';
+    s.style.height = (size * (1.4 + Math.random() * 1.4)).toFixed(1) + 'px';
     s.style.background = DRIP_COLOURS[i % DRIP_COLOURS.length];
     s.style.setProperty('--fall', Math.round(fall[0] + Math.random() * (fall[1] - fall[0])) + 'px');
     s.style.setProperty('--dur', (drop[0] + Math.random() * (drop[1] - drop[0])).toFixed(2) + 's');
@@ -530,16 +668,17 @@ function seedLayer(layer, n, opt) {
     s.style.setProperty('--swaydelay', (-Math.random() * 4).toFixed(2) + 's');
     s.dataset.shape = String(i % SHAPES.length);
     s.style.clipPath = SHAPES[i % SHAPES.length];
-    if (opt.stagger) s.style.top = (Math.random() * opt.stagger).toFixed(0) + 'px';
     layer.appendChild(s);
   }
 }
+
 
 
 function boot() {
   initTheme();
   seedDrips();
   startShapeBeat();
+  startDrops();
   renderNav('');
   route();
 

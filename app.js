@@ -105,7 +105,11 @@ function renderNav(filter) {
   const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
   const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
   const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#4f46e5;--c-on:#FFF6E8"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
-  const exploreLink = `<div class="rail-group"><h2>Explore</h2><a href="#/3d" data-nav="3d" style="--c:#8b5cf6;--c-on:#FFF6E8"><span class="dot" style="--c:#8b5cf6"></span>3D explorer</a></div>`;
+  const exploreItems = [{ id: '3d', label: '3D explorer', color: '#8b5cf6' }].concat(
+    Object.keys(LAB_PAGES).map(k => ({ id: k, label: LAB_PAGES[k].label, color: LAB_PAGES[k].color }))
+  );
+  const exploreLink = `<div class="rail-group"><h2>Explore</h2>${exploreItems.map(it =>
+    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:${it.color};--c-on:#FFF6E8"><span class="dot" style="--c:${it.color}"></span>${it.label}</a>`).join('')}</div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));
@@ -151,6 +155,7 @@ function vizBlock(topic) {
     <div class="panel-head">
       <div class="panel-title">Step through it</div>
       <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <button class="btn sm sound-btn${Sound.isOn() ? ' primary' : ''}" type="button" data-sound aria-pressed="${Sound.isOn() ? 'true' : 'false'}" title="Beep on comparisons and swaps">${Sound.isOn() ? 'sound on' : 'sound off'}</button>
         <label class="speed">speed
           <input type="range" min="180" max="1200" step="60" value="700" data-speed>
         </label>
@@ -164,6 +169,21 @@ function vizBlock(topic) {
       <button class="btn sm" data-v="next" aria-label="Next step">${Viz.ICON.next}</button>
       <button class="btn sm" data-v="reset" aria-label="Reset">${Viz.ICON.reset}</button>
       <div class="viz-caption"></div>
+    </div>
+    <div class="viz-state" data-state>
+      <div class="viz-state-top">
+        <span class="viz-op" data-op>init</span>
+        <span class="viz-count" data-count>step 1</span>
+        <button class="btn sm" type="button" data-share title="Copy a link that opens this exact step with this exact data">Share this step</button>
+      </div>
+      <input class="viz-scrub" type="range" min="0" max="0" step="1" value="0" data-scrub aria-label="Go to step">
+      <dl class="viz-state-grid">
+        <div><dt>variables</dt><dd data-vars>—</dd></div>
+        <div><dt>counters</dt><dd data-metrics>—</dd></div>
+        <div><dt>changed here</dt><dd data-diff>—</dd></div>
+      </dl>
+      <button class="btn sm" type="button" data-why>Why this step?</button>
+      <p class="viz-why" data-why-text hidden></p>
     </div>
     <form class="viz-custom" data-custom novalidate>
       <div class="viz-custom-row">
@@ -191,16 +211,70 @@ function mountVizs(root) {
     const stats = $('[data-stats]', panel);
     let speed = 700;
 
-    const build = viz => {
+    const opEl = $('[data-op]', panel), countEl = $('[data-count]', panel);
+    const varsEl = $('[data-vars]', panel), metricsEl = $('[data-metrics]', panel);
+    const diffEl = $('[data-diff]', panel), scrub = $('[data-scrub]', panel);
+
+    const onStep = (i, fr, prev, total) => {
+      const info = Viz.stepInfo(fr, prev);
+      if (Sound.isOn()) { if (info.op === 'swap') Sound.swap(); else if (info.op === 'compare') Sound.compare(); }
+      if (opEl) opEl.textContent = info.op;
+      if (countEl) countEl.textContent = 'step ' + (i + 1) + ' / ' + total;
+      if (varsEl) varsEl.textContent = info.vars;
+      if (metricsEl) metricsEl.textContent = info.metrics;
+      if (diffEl) diffEl.textContent = info.diff || (prev ? 'nothing changed, this step only reports' : 'first step, nothing before it');
+      if (scrub) { scrub.max = String(total - 1); scrub.value = String(i); }
+      if (countEl) countEl.dataset.step = String(i);
+    };
+
+    const build = (viz, jump) => {
       if (panel._player) panel._player.destroy();
       const frames = Viz.framesFor(viz);
-      const player = Viz.Player(stage, bar, stats, frames, viz.type);
+      const player = Viz.Player(stage, bar, stats, frames, viz.type, { onStep });
       player.setSpeed(speed);
-      player.paint();
+      if (jump) player.goto(jump); else player.paint();
       panel._frames = frames;
       panel._player = player;
+      panel._viz = viz;
     };
-    build(topic.viz);
+    let startViz = topic.viz;
+    if (panel.dataset.linkData) {
+      const lr = Viz.parseList(panel.dataset.linkData, { algo: topic.viz.algo, target: topic.viz.target });
+      if (lr.ok) startViz = Object.assign({}, topic.viz, { input: lr.values, target: lr.target });
+    }
+    build(startViz, (panel.dataset.jump ? Number(panel.dataset.jump) : 0));
+
+    if (scrub) scrub.addEventListener('input', e => panel._player.goto(Number(e.target.value)));
+    const whyBtn = $('[data-why]', panel);
+    const whyText = $('[data-why-text]', panel);
+    if (whyBtn && whyText) whyBtn.addEventListener('click', () => {
+      const i = panel._player.index();
+      const fr = panel._frames[i], prev = i ? panel._frames[i - 1] : null;
+      const viz = panel._viz || topic.viz;
+      whyText.hidden = false;
+      whyText.textContent = Viz.explain(viz.algo, fr, prev);
+      whyBtn.textContent = 'Why this step?';
+    });
+    const soundBtn = $('[data-sound]', panel);
+    if (soundBtn) soundBtn.addEventListener('click', () => {
+      const on = Sound.toggle();
+      soundBtn.textContent = on ? 'sound on' : 'sound off';
+      soundBtn.classList.toggle('primary', on);
+      soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const shareBtn = $('[data-share]', panel);
+    if (shareBtn) shareBtn.addEventListener('click', async () => {
+      const viz = panel._viz || topic.viz;
+      const data = (viz.input || []).join(',');
+      const step = panel._player.index();
+      const url = location.origin + location.pathname + '#/' + topic.id + '?d=' + encodeURIComponent(data) + '&s=' + step;
+      const done = () => { shareBtn.textContent = 'Copied'; setTimeout(() => { shareBtn.textContent = 'Share this step'; }, 1600); };
+      try { await navigator.clipboard.writeText(url); done(); }
+      catch (e) {
+        history.replaceState(null, '', '#/' + topic.id + '?d=' + encodeURIComponent(data) + '&s=' + step);
+        done();
+      }
+    });
 
     $('[data-v="play"]', panel).addEventListener('click', () => panel._player.play());
     $('[data-v="prev"]', panel).addEventListener('click', () => panel._player.prev());
@@ -236,7 +310,7 @@ function mountVizs(root) {
         e.preventDefault();
         const res = Viz.parseList(input.value, { algo: topic.viz.algo, target: tEl ? tEl.value : null });
         if (!res.ok) { say(res.error, false); return; }
-        build(Object.assign({}, topic.viz, { input: res.values, target: res.target }));
+        build(Object.assign({}, topic.viz, { input: res.values, target: res.target }), 0);
         input.value = res.values.join(', ');
         if (tEl && res.target != null) tEl.value = res.target;
         say(res.note, true);
@@ -341,6 +415,167 @@ function topicHTML(topic) {
   </article>`;
 }
 
+/* ---------- lab pages ---------- */
+const LAB_PAGES = {
+  'memory-lab': {
+    label: 'Memory visualiser',
+    color: '#00B368',
+    kicker: 'Explore · Memory',
+    title: 'Where the <em>bytes</em> go',
+    lead: 'A stack frame and a heap block, byte by byte, with the addresses the machine really uses. The offsets are computed from each field\'s size and alignment, not drawn by hand, so the padding you see is the padding a compiler would insert.',
+    chips: ['addresses', 'pointer arrows', 'padding', 'alignment', 'endianness'],
+    mount: host => Labs.Memory.mount(host),
+    blocks: [
+      { h: 'Why there is padding at all', p: 'A double has to start on an address that is a multiple of 8, an int on a multiple of 4. The compiler cannot reorder your fields, so when the next field would land on a bad address it leaves a gap. Those gaps are the padding, and they are why sizeof(struct) is bigger than the sum of its fields.' },
+      { h: 'Why the order of the fields matters', p: 'Put the char first and the padding shrinks, because the small field fits into bytes that would otherwise be skipped. Reordering fields from largest to smallest is a real trick, and it is worth a mark in an exam question about struct size.' },
+      { h: 'Pointers are just addresses', p: 'The pointer on the stack holds one number: the address of the heap block. That is the whole of a linked list, a tree and a graph. When the block is freed and the pointer is not cleared, you get a dangling pointer, and the address still looks perfectly valid.' },
+      { h: 'Endianness', p: 'Little endian stores the least significant byte first. Big endian stores the most significant first. The bytes on the wire and in a file are ordered too, which is why network code uses htons and ntohl.' },
+    ],
+  },
+  'graph-lab': {
+    label: 'Graph playground',
+    color: '#FF4D3D',
+    kicker: 'Explore · Graphs',
+    title: 'Build a graph, <em>run it</em>',
+    lead: 'A weighted graph you can rearrange. Drag any node, click one to make it the start, then run BFS, DFS, Dijkstra or Kruskal and step through it. The frontier, the visited set and the distance table are read from the algorithm as it runs, not drawn in advance.',
+    chips: ['drag nodes', 'BFS', 'DFS', 'Dijkstra', 'Kruskal'],
+    mount: host => Labs.Graph.mount(host),
+    blocks: [
+      { h: 'What the colours mean', p: 'Yellow is the node being worked on, cyan is the frontier (the queue, the stack or the unsettled set), green is settled or visited. The edge that is highlighted is the one the algorithm is looking at in this step.' },
+      { h: 'Why BFS and Dijkstra are not the same', p: 'BFS counts edges, so it finds the path with the fewest hops. Dijkstra counts weight, so it finds the cheapest path. On an unweighted graph they agree; on this one they do not, which is the whole reason the two algorithms both exist.' },
+      { h: 'Why Kruskal needs union-find', p: 'Kruskal walks the edges in weight order and takes one unless its two ends are already connected. Deciding that quickly is what union-find is for: near constant time per edge, which is what makes the whole algorithm O(E log E), dominated by the sort.' },
+    ],
+  },
+  'race-lab': {
+    label: 'Race mode',
+    color: '#FF9E00',
+    kicker: 'Explore · Race',
+    title: 'Two sorts, <em>one clock</em>',
+    lead: 'The same array, run through two sorts at the same speed, one step each per tick. The counters are the real ones the algorithms produce, so you are watching the algorithms compete and nothing else.',
+    chips: ['side by side', 'live counters', 'same data'],
+    mount: host => Labs.Race.mount(host),
+    blocks: [
+      { h: 'What to watch', p: 'Comparisons and swaps are counted separately because they are not the same cost. Merge sort never swaps inside the array, it writes into a temporary buffer, which is why its swap counter stays at zero while it still does all the comparisons.' },
+      { h: 'Why the winner changes with the data', p: 'On random data quicksort usually wins. On nearly sorted data insertion sort wins by a mile, because it does one comparison per element and stops. Change the data a few times and watch the ranking move: that is why "which sort is fastest" has no answer without the input.' },
+    ],
+  },
+  'bigo-lab': {
+    label: 'Big-O bench',
+    color: '#8b5cf6',
+    kicker: 'Explore · Cost',
+    title: 'The curve, <em>measured</em>',
+    lead: 'The real sorting code, run on random data at seven sizes, counting every comparison. The line you see is what the code did; the three faint curves are O(n), O(n log n) and O(n squared) fitted to the largest size, so you can see which one the measurement is riding on.',
+    chips: ['measured', 'n to 2048', 'comparisons'],
+    mount: host => Labs.BigO.mount(host),
+    blocks: [
+      { h: 'Why the plot is on log axes', p: 'On a linear axis O(n squared) leaves the screen at n = 200 while the O(n log n) line looks flat, which hides the shape. Both axes here are logarithmic, so a straight line means a power law and the slope is the exponent.' },
+      { h: 'What the doubling test tells you', p: 'Double n and read the new count. Bubble sort roughly quadruples, merge sort a little more than doubles. That ratio is the complexity, and it is a better answer in an exam than quoting a formula you cannot defend.' },
+    ],
+  },
+  'hash-lab': {
+    label: 'Hash lab',
+    color: '#7C3AED',
+    kicker: 'Explore · Hashing',
+    title: 'Keys, collisions, <em>rehash</em>',
+    lead: 'Type your own keys and watch them land in the bucket the modulo picks. Collisions chain, the load factor climbs, and when it passes 0.75 the table doubles to the next prime and every key is reinserted.',
+    chips: ['your keys', 'chaining', 'load factor', 'rehash'],
+    mount: host => Labs.Hash.mount(host),
+    blocks: [
+      { h: 'Why the size is prime', p: 'If the table size shares a factor with the keys, the hashes collapse onto a few buckets. Prime sizes spread sequential and patterned keys far better, which is why real tables pick a prime or a power of two with a good mixing function.' },
+      { h: 'What the load factor buys you', p: 'Load factor is keys divided by buckets. Chains get longer as it climbs, so the average lookup goes from O(1) to O(n) if you never rehash. 0.75 is the usual compromise: rehash early and you waste memory, rehash late and the chains hurt.' },
+      { h: 'Why rehashing is expensive but rare', p: 'A rehash touches every key once, O(n), but it happens after n inserts, so the cost spread across all of them is constant. That is amortised O(1), the same argument as a growing array.' },
+    ],
+  },
+  'break-lab': {
+    label: 'Break it on purpose',
+    color: '#FF4D3D',
+    kicker: 'Explore · Worst case',
+    title: 'The input that <em>ruins</em> it',
+    lead: 'The same sort on sorted, reversed, all-equal and sawtooth data. The comparison counts come from running the code, so the worst case is measured rather than asserted.',
+    chips: ['worst case', 'real counters', 'four inputs'],
+    mount: host => Labs.Break.mount(host),
+    blocks: [
+      { h: 'What the collapse looks like', p: 'Pick quicksort and read down the sorted column: the count grows with n squared while the random column grows with n log n. That gap is the difference between a usable sort and a hang, and it is why real implementations shuffle or pick a median pivot.' },
+      { h: 'Which sorts do not care', p: 'Switch to merge sort and every column is the same. It splits by position, not by value, so the input order cannot change the shape of the recursion. That predictability is worth the extra memory in a lot of systems.' },
+    ],
+  },
+  'recursion-lab': {
+    label: 'Call stack',
+    color: '#00C2FF',
+    kicker: 'Explore · Recursion',
+    title: 'The stack <em>is</em> the recursion',
+    lead: 'Every recursive call pushes a frame, and every return pops one. This is the actual stack the code built, frame by frame, with the arguments and the local result on each one.',
+    chips: ['frames', 'push and pop', 'locals'],
+    mount: host => Labs.Recursion.mount(host),
+    blocks: [
+      { h: 'Why fib explodes', p: 'fib(5) makes 15 calls to return one number, because fib(3) is recomputed for every branch above it. Watch the stack: it never gets deep, but it gets busy. That is exponential time with linear space, and the memoised version fixes exactly this.' },
+      { h: 'Why merge sort is different', p: 'Merge sort goes deep before it does any work: the stack fills down to a single element, then unwinds while merging. The depth is log n, which is why it cannot overflow the stack on any input a course will give you.' },
+    ],
+  },
+  'avl-lab': {
+    label: 'Self-balancing tree',
+    color: '#00B368',
+    kicker: 'Explore · AVL',
+    title: 'It fixes itself <em>on the way up</em>',
+    lead: 'Insert 10, 20, 30, 40, 50, 25 into an AVL tree and watch the rotations. The balance factor beside every node is left height minus right height, recomputed by the same code that decides whether to rotate.',
+    chips: ['AVL', 'rotations', 'balance factors'],
+    mount: host => Labs.AVL.mount(host),
+    blocks: [
+      { h: 'Why the rotation works', p: 'A rotation changes which node is on top without changing the in-order order of the keys. That is the whole trick: the tree is still a search tree afterwards, only shorter. Two or three pointer moves restore the height guarantee.' },
+      { h: 'The four cases', p: 'Left-left and right-right need one rotation. Left-right and right-left need two, because the unbalanced grandchild is on the inside. Read the log as the insertions go in and you can name the case before the code does.' },
+      { h: 'What it costs', p: 'Every insert walks one root-to-leaf path, O(log n), and does at most two rotations. That is why an AVL tree guarantees O(log n) search even when the input arrives sorted, which is exactly the case that turns a plain BST into a linked list.' },
+    ],
+  },
+  'exam-lab': {
+    label: 'Exam drill',
+    color: '#FF1F8F',
+    kicker: 'Explore · Practice',
+    title: 'Drill, <em>then drill again</em>',
+    lead: 'Twenty four questions in the shape of the exam: pick the structure, trace the code, state the cost. Questions you miss come back first, questions you get right come back later, and the wrong list is kept in this browser.',
+    chips: ['spaced repetition', 'wrong-answer list', 'saved locally'],
+    mount: host => Labs.Exam.mount(host),
+    blocks: [
+      { h: 'How the boxes work', p: 'Every question sits in box 1, 2 or 3. Right moves it up a box and it comes back later; wrong drops it to box 1 and it comes back immediately. That is Leitner, the simplest spaced repetition that works.' },
+      { h: 'What the wrong list is for', p: 'The questions you have missed are the ones to revise the night before, not the ones you already know. Read the explanation on each one and say the reason out loud: that is what the exam wants written down.' },
+    ],
+  },
+  'grade-lab': {
+    label: 'Autograder',
+    color: '#00C2FF',
+    kicker: 'Explore · Autograder',
+    title: 'Run it against the tests',
+    lead: 'Write a sort in JavaScript, run it against eight fixed cases plus the awkward ones (empty, single, duplicates, negatives), and see which pass. Your code runs in a worker with a two second limit so a broken loop cannot freeze the page.',
+    chips: ['JavaScript only', 'hidden cases', '2s limit'],
+    mount: host => Labs.Grade.mount(host),
+    blocks: [
+      { h: 'Why this is JavaScript and not C++', p: 'Compiling C++ in a browser needs a full compiler shipped as WebAssembly, which is megabytes of binary and a real project on its own. A static page cannot do it honestly, so this grades JavaScript and says so rather than pretending your C++ ran.' },
+      { h: 'What it actually checks', p: 'That the output is an array, that it contains exactly the values it was given, and that it is in order. That catches the classic mistakes: sorting into a new array but forgetting to return it, dropping duplicates, or sorting strings instead of numbers.' },
+      { h: 'What the worker is and is not', p: 'The worker exists so an infinite loop gets killed after two seconds instead of freezing your browser. It is not a security sandbox: the code still runs on your machine with your page. Only paste code you wrote yourself.' },
+    ],
+  },
+};
+
+function labHTML(page) {
+  return `
+  <article style="--accent:${page.color};--accent-2:${page.color};--accent-on:#111014">
+    <header class="view-head">
+      <div class="kicker">${page.kicker}</div>
+      <h1 tabindex="-1">${page.title}</h1>
+      <p class="lead">${page.lead}</p>
+      ${page.chips ? `<div class="chiprow">${page.chips.map(c => `<span class="chip mono">${c}</span>`).join('')}</div>` : ''}
+    </header>
+    <div class="panel lab-panel">
+      <div class="panel-head"><div class="panel-title">${page.label}</div></div>
+      <div id="labHost" class="lab-host"></div>
+    </div>
+    <div class="blocks">${page.blocks.map(b => `<div class="block"><h3>${b.h}</h3><p>${b.p}</p></div>`).join('')}</div>
+    <div class="pager">
+      <a href="#/3d"><div class="dir">Explore</div><div class="t">3D explorer</div></a>
+      <a class="next" href="#/trees"><div class="dir">Related</div><div class="t">Binary search tree and traversals</div></a>
+    </div>
+  </article>`;
+}
+
 /* ---------- 3D explorer ---------- */
 function threeDHTML() {
   return `
@@ -404,6 +639,7 @@ function threeDHTML() {
 
 /* ---------- home ---------- */
 function homeHTML() {
+  // (the export buttons live at the bottom of the home page)
   const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
     const items = TOPICS.filter(t => t.group === g.id);
     return items.map(t => `
@@ -456,30 +692,100 @@ function homeHTML() {
         <p>The practice page has the kind of question that turns up on revision sheets: pick the structure, trace the code, state the cost. Answer before you open the answer, or it does not count.</p>
       </div>
     </div>
+
+    <div class="section-label">Take it with you</div>
+    <div class="takeaway">
+      <button class="btn" data-export="print">Print / save as PDF</button>
+      <button class="btn primary" data-export="file">Download one offline file</button>
+      <button class="btn" data-export="install">Install as an app</button>
+      <p class="takeaway-note">The offline file is a single HTML page with the CSS and the code inside it, so it opens with no network and no server. Installing adds DataLab to your home screen and caches it for offline use.</p>
+    </div>
   </div>`;
 }
+
+/* ---------- sound ---------- */
+/* Comparison and swap beeps. Off until asked for, remembered in this browser. */
+const Sound = (function () {
+  const KEY = 'datalab-sound';
+  let ctx = null, on = false;
+  try { on = localStorage.getItem(KEY) === 'on'; } catch (e) {}
+  function ensure() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    return ctx;
+  }
+  function blip(freq, dur, gain) {
+    if (!on) return;
+    const c = ensure();
+    if (!c) return;
+    if (c.state === 'suspended') c.resume();
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    g.gain.value = 0;
+    o.connect(g); g.connect(c.destination);
+    const t = c.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
+    if (on) blip(660, 0.08, 0.05);
+    return on;
+  }
+  return {
+    isOn: () => on,
+    toggle,
+    compare: () => blip(440, 0.06, 0.04),
+    swap: () => blip(700, 0.09, 0.05),
+  };
+})();
 
 /* ---------- router ---------- */
 let current = 'home';
 
 function route() {
-  const id = (location.hash.replace(/^#\/?/, '') || 'home').trim();
+  const rawHash = location.hash.replace(/^#\/?/, '') || 'home';
+  const qSplit = rawHash.split('?');
+  const id = decodeURIComponent(qSplit[0]).trim();
+  const params = new URLSearchParams(qSplit[1] || '');
+  const linkData = params.get('d');
+  const linkStep = params.get('s');
   const topic = TOPICS.find(t => t.id === id);
-  const view = id === '3d' ? '3d' : (topic ? topic.id : 'home');
+  const lab = LAB_PAGES[id];
+  const view = id === '3d' ? '3d' : (lab ? id : (topic ? topic.id : 'home'));
   current = view;
   const main = $('#view');
   if (typeof ThreeD !== 'undefined' && ThreeD.stop) ThreeD.stop();
 
   if (view === 'home') main.innerHTML = homeHTML();
   else if (view === '3d') main.innerHTML = threeDHTML();
+  else if (lab) main.innerHTML = labHTML(lab);
   else main.innerHTML = topicHTML(topic);
   document.body.dataset.view = view;
   document.body.classList.toggle('has-hero', view === 'home');
-  if (view === 'home') { paintWave(); requestAnimationFrame(paintWave); }
+  paintWave();
+  requestAnimationFrame(paintWave);
 
+  if (linkData && topic && topic.viz) {
+    const res = Viz.parseList(linkData, { algo: topic.viz.algo, target: topic.viz.target });
+    if (res.ok) {
+      const p = $('[data-viz]', main);
+      if (p) {
+        p.dataset.jump = String(linkStep || 0);
+        p.dataset.linkData = res.values.join(',');
+      }
+    }
+  }
   mountVizs(main);
   wire(main);
   if (view === '3d' && typeof ThreeD !== 'undefined') ThreeD.mount($('#threeHost', main));
+  if (lab && typeof Labs !== 'undefined') lab.mount($('#labHost', main));
 
   $$('#rail a[data-nav]').forEach(a => {
     if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
@@ -533,6 +839,26 @@ function wire(root) {
     });
   });
 
+  $$('[data-export]', root).forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const k = btn.dataset.export;
+      if (k === 'print') return printSheet();
+      if (k === 'file') {
+        const old = btn.textContent;
+        btn.textContent = 'Building the file…';
+        try { await downloadSingleFile(); btn.textContent = 'Saved'; }
+        catch (e) { btn.textContent = 'Could not build it here'; }
+        setTimeout(() => { btn.textContent = old; }, 2200);
+        return;
+      }
+      if (k === 'install') {
+        if (window.__datalabInstall) { window.__datalabInstall.prompt(); return; }
+        btn.textContent = 'Use your browser menu → Add to home screen';
+        setTimeout(() => { btn.textContent = 'Install as an app'; }, 3200);
+      }
+    });
+  });
+
   $$('[data-reveal]', root).forEach(btn => {
     btn.addEventListener('click', () => {
       const i = btn.dataset.reveal;
@@ -554,6 +880,31 @@ function closeDrawer() {
   const r = $('#rail'), s = $('#scrim');
   if (r) r.classList.remove('open');
   if (s) s.classList.remove('on');
+}
+
+/* ---------- take it with you ---------- */
+function printSheet() { window.print(); }
+
+async function downloadSingleFile() {
+  const files = ['styles.css', 'data.js', 'viz.js', 'three3d.js', 'labs.js', 'app.js'];
+  const get = async url => (await fetch(url, { cache: 'no-store' })).text();
+  let out = await get('index.html');
+  for (const f of files) {
+    const text = await get(f);
+    if (f.endsWith('.css')) {
+      out = out.replace(new RegExp('<link rel="stylesheet" href="' + f.replace('.', '\\.') + '[^"]*">'), '<style>\n' + text + '\n</style>');
+    } else {
+      const safe = text.replace(/<\/script>/gi, '<\\/script>');
+      out = out.replace(new RegExp('<script src="' + f.replace('.', '\\.') + '[^"]*"></script>'), '<script>\n' + safe + '\n</script>');
+    }
+  }
+  const blob = new Blob([out], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'datalab-offline.html';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
 /* ---------- boot ---------- */
@@ -618,14 +969,51 @@ function paintWave() {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + WAVE.period + ' ' + WAVE.height +
     '" preserveAspectRatio="none"><path d="' + d + '" fill="#000"/></svg>';
   const uri = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
-  [band, edge].forEach(el => {
-    el.style.webkitMaskImage = uri;
-    el.style.maskImage = uri;
-    el.style.webkitMaskSize = WAVE.period + 'px ' + WAVE.height + 'px';
-    el.style.maskSize = WAVE.period + 'px ' + WAVE.height + 'px';
-    el.style.webkitMaskRepeat = 'repeat-x';
-    el.style.maskRepeat = 'repeat-x';
-  });
+
+  // The outline is a ribbon that follows the wave line, not a filled block:
+  // a black band under the hero was hiding the page behind it.
+  const thick = 5;
+  const top = tile.map(p2 => 'L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1)).join(' ');
+  const back = tile.slice().reverse().map(p2 => 'L' + p2[0].toFixed(1) + ' ' + (p2[1] + thick).toFixed(1)).join(' ');
+  const ribbonD = 'M' + tile[0][0].toFixed(1) + ' ' + tile[0][1].toFixed(1) + ' ' + top + ' ' + back + ' Z';
+  const ribbonSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + WAVE.period + ' ' + WAVE.height +
+    '" preserveAspectRatio="none"><path d="' + ribbonD + '" fill="#000"/></svg>';
+  const ribbonUri = 'url("data:image/svg+xml,' + encodeURIComponent(ribbonSvg) + '")';
+  // the topic pages get the same moving edge, in a tile that fits their 30px band
+  const strip = document.querySelector('.page-wave');
+  if (strip) {
+    const small = { period: WAVE.period, amp: 5, base: 13, height: 30 };
+    const spts = [];
+    for (let x = 0; x <= small.period; x += 10) spts.push([x, small.base + small.amp * Math.sin((x / small.period) * Math.PI * 2)]);
+    const sd = 'M0 0 H' + small.period + ' ' + spts.slice().reverse().map(p2 => 'L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1)).join(' ') + ' Z';
+    const ssvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + small.period + ' ' + small.height +
+      '" preserveAspectRatio="none"><path d="' + sd + '" fill="#000"/></svg>';
+    const suri = 'url("data:image/svg+xml,' + encodeURIComponent(ssvg) + '")';
+    strip.style.webkitMaskImage = suri;
+    strip.style.maskImage = suri;
+    strip.style.webkitMaskSize = small.period + 'px ' + small.height + 'px';
+    strip.style.maskSize = small.period + 'px ' + small.height + 'px';
+    strip.style.webkitMaskRepeat = 'repeat-x';
+    strip.style.maskRepeat = 'repeat-x';
+  }
+
+  if (band) {
+    band.style.webkitMaskImage = uri;
+    band.style.maskImage = uri;
+    band.style.webkitMaskSize = WAVE.period + 'px ' + WAVE.height + 'px';
+    band.style.maskSize = WAVE.period + 'px ' + WAVE.height + 'px';
+    band.style.webkitMaskRepeat = 'repeat-x';
+    band.style.maskRepeat = 'repeat-x';
+  }
+  if (edge) {
+    edge.style.webkitMaskImage = ribbonUri;
+    edge.style.maskImage = ribbonUri;
+    edge.style.webkitMaskSize = WAVE.period + 'px ' + WAVE.height + 'px';
+    edge.style.maskSize = WAVE.period + 'px ' + WAVE.height + 'px';
+    edge.style.webkitMaskRepeat = 'repeat-x';
+    edge.style.maskRepeat = 'repeat-x';
+    edge.style.background = '#000';
+  }
 }
 
 /* --- the drops: one translucent physics layer behind the whole page.
@@ -678,6 +1066,11 @@ function startDrops() {
     DROPS.bodies.push(b);
   }
   window.addEventListener('resize', () => { sizeDrops(); paintWave(); });
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__datalabInstall = e; });
   DROPS.last = 0;
   DROPS.raf = requestAnimationFrame(stepDrops);
 }
@@ -796,7 +1189,6 @@ function seedLayer(layer, n, opt) {
 
 function boot() {
   initTheme();
-  seedDrips();
   startShapeBeat();
   startDrops();
   renderNav('');

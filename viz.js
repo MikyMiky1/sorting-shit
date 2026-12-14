@@ -358,13 +358,14 @@ const Viz = (function () {
       let cur = root;
       const path = {};
       while (true) {
-        path[cur.v] = 'act';
-        snap(`insert ${v}: compare with ${cur.v}`, Object.assign({}, path));
+        path[cur.v] = 'path';
+        const hiNow = Object.assign({}, path, { [cur.v]: 'act' });
+        snap(`insert ${v}: compare with ${cur.v}`, hiNow);
         if (v < cur.v) {
-          if (!cur.l) { cur.l = { v, l: null, r: null }; snap(`${v} < ${cur.v}, so ${v} goes on the left`, { [v]: 'vis' }); return; }
+          if (!cur.l) { cur.l = { v, l: null, r: null }; snap(`${v} < ${cur.v}, so ${v} goes on the left`, Object.assign({}, path, { [v]: 'vis' })); return; }
           cur = cur.l;
         } else if (v > cur.v) {
-          if (!cur.r) { cur.r = { v, l: null, r: null }; snap(`${v} > ${cur.v}, so ${v} goes on the right`, { [v]: 'vis' }); return; }
+          if (!cur.r) { cur.r = { v, l: null, r: null }; snap(`${v} > ${cur.v}, so ${v} goes on the right`, Object.assign({}, path, { [v]: 'vis' })); return; }
           cur = cur.r;
         } else return;
       }
@@ -481,11 +482,12 @@ const Viz = (function () {
 
   /* ---------- player ---------- */
   function Player(stage, barEl, statEl, frames, type) {
-    let i = 0, timer = null, speed = 700;
+    let i = 0, timer = null, speed = 700, snap = true;
     const draw = RENDER[type] || renderCells;
 
     function paint() {
       const fr = frames[i];
+      if (snap) stage.classList.add('snap');
       if (type === 'bars') updateBars(stage, fr);
       else stage.innerHTML = draw(fr);
       const capEl = barEl.querySelector('.viz-caption');
@@ -502,6 +504,10 @@ const Viz = (function () {
       if (prev) prev.disabled = i === 0;
       if (next) next.disabled = i === frames.length - 1;
       if (play) play.innerHTML = timer ? ICON.pause + 'Pause' : ICON.play + 'Play';
+      if (snap) {
+        snap = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('snap')));
+      }
     }
     function stop() { if (timer) { clearInterval(timer); timer = null; } paint(); }
     function tick() {
@@ -510,7 +516,7 @@ const Viz = (function () {
     }
     function play() {
       if (timer) return stop();
-      if (i >= frames.length - 1) i = 0;
+      if (i >= frames.length - 1) { i = 0; snap = true; }
       timer = setInterval(tick, speed);
       paint();
     }
@@ -520,7 +526,7 @@ const Viz = (function () {
       stop,
       next() { stop(); if (i < frames.length - 1) { i++; paint(); } },
       prev() { stop(); if (i > 0) { i--; paint(); } },
-      reset() { stop(); i = 0; paint(); },
+      reset() { stop(); i = 0; snap = true; paint(); },
       setSpeed(ms) { speed = ms; if (timer) { clearInterval(timer); timer = setInterval(tick, speed); } },
       destroy() { stop(); },
     };

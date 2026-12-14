@@ -5,13 +5,13 @@
    ============================================================ */
 
 const GROUPS = [
-  { id: 'foundations', label: 'Foundations',              color: '#FF1F8F' },
-  { id: 'searching',   label: 'Searching',                color: '#00C2FF' },
-  { id: 'sorting',     label: 'Sorting',                  color: '#FF9E00' },
-  { id: 'lists',       label: 'Linked lists',             color: '#00B368' },
-  { id: 'linear',      label: 'Stacks, queues, hashing',  color: '#8B5CF6' },
-  { id: 'nonlinear',   label: 'Trees and graphs',         color: '#FF4D3D' },
-  { id: 'reference',   label: 'Reference',                color: '#7A6A5A' },
+  { id: 'foundations', label: 'Foundations',              color: '#FF1F8F', on: '#111014' },
+  { id: 'searching',   label: 'Searching',                color: '#00C2FF', on: '#111014' },
+  { id: 'sorting',     label: 'Sorting',                  color: '#FF9E00', on: '#111014' },
+  { id: 'lists',       label: 'Linked lists',             color: '#00B368', on: '#111014' },
+  { id: 'linear',      label: 'Stacks, queues, hashing',  color: '#7C3AED', on: '#FFF6E8' },
+  { id: 'nonlinear',   label: 'Trees and graphs',         color: '#FF4D3D', on: '#111014' },
+  { id: 'reference',   label: 'Reference',                color: '#7A6A5A', on: '#FFF6E8' },
 ];
 
 const TOPICS = [
@@ -874,3 +874,565 @@ void bfs(int start) {
 
 /* topics in course order, home first */
 const ORDER = ['home', ...TOPICS.map(t => t.id)];
+
+/* ============================================================
+   MORE WAYS TO WRITE IT
+   Every topic shows the same algorithm three ways: the C++ you
+   write in the exam, plain pseudocode you can copy onto a sheet,
+   and Python. Same steps, same cost, different clothes.
+   ============================================================ */
+
+const CODE_MORE = {};
+
+Object.assign(CODE_MORE, {
+  arrays: [
+    { label: 'Pseudocode', title: 'array.pseudo', lang: 'pseudo', src:
+`// an array is one contiguous block of n cells
+address(i) = base + i * sizeof(int)
+
+access(i):      return block[i]              // O(1)
+search(x):      for i = 0 to n-1
+                  if block[i] = x then return i
+                return -1                    // O(n)
+
+insert(k, x):   for i = n down to k+1        // shift the tail right
+                  block[i] = block[i-1]
+                block[k] = x
+                n = n + 1                    // O(n) moves
+
+delete(k):      for i = k to n-2              // close the gap
+                  block[i] = block[i+1]
+                n = n - 1                    // O(n) moves` },
+    { label: 'Python', title: 'array.py', lang: 'py', src:
+`block = [12, 27, 33, 41, 58, 66, 79]
+
+def access(i):
+    return block[i]                    # O(1): one multiply, one add
+
+def insert_at(k, value):
+    block.append(None)                 # make room at the end
+    for i in range(len(block) - 1, k, -1):
+        block[i] = block[i - 1]        # shift the tail right
+    block[k] = value                   # O(n) moves
+
+def delete_at(k):
+    for i in range(k, len(block) - 1):
+        block[i] = block[i + 1]        # close the gap
+    block.pop()                        # O(n) moves` },
+  ],
+
+  memory: [
+    { label: 'Pseudocode', title: 'pointers.pseudo', lang: 'pseudo', src:
+`// a pointer stores an address, not a value
+p = address of x
+
+*p            // follow the pointer and read x
+&x            // the address of x
+
+// stack: fixed size, freed automatically when the call returns
+// heap:  asked for at run time, freed by you
+
+new Node(v)   // heap allocation, O(1)
+delete p      // free it, then p dangles: set p = null` },
+    { label: 'Python', title: 'pointers.py', lang: 'py', src:
+`# Python has no pointer syntax, but the same two ideas exist
+x = 41
+p = x              # p and x name the same int object
+
+class Node:
+    def __init__(self, v, nxt=None):
+        self.v = v
+        self.next = nxt    # a reference is a pointer you cannot do arithmetic on
+
+a = Node(10)
+b = Node(20, a)        # b.next points at a
+b.next = None          # dropping the last reference frees a` },
+  ],
+
+  complexity: [
+    { label: 'Pseudocode', title: 'growth.pseudo', lang: 'pseudo', src:
+`count how many steps each loop runs
+
+constant(n):   return 1                       // O(1)
+linear(n):     total = 0
+               for i = 1 to n: total = total + 1
+               return total                   // O(n)
+quadratic(n):  total = 0
+               for i = 1 to n
+                 for j = 1 to n
+                   total = total + 1
+               return total                   // O(n^2)
+halving(n):    steps = 0
+               while n > 1
+                 n = n / 2
+                 steps = steps + 1
+               return steps                   // O(log n)` },
+    { label: 'Python', title: 'growth.py', lang: 'py', src:
+`def linear(n):
+    total = 0
+    for _ in range(n):
+        total += 1
+    return total            # n steps: O(n)
+
+def quadratic(n):
+    total = 0
+    for _ in range(n):
+        for _ in range(n):
+            total += 1
+    return total            # n * n steps: O(n^2)
+
+def halving(n):
+    steps = 0
+    while n > 1:
+        n //= 2
+        steps += 1
+    return steps            # log2(n) steps: O(log n)` },
+  ],
+
+  'linear-search': [
+    { label: 'Pseudocode', title: 'linear_search.pseudo', lang: 'pseudo', src:
+`linearSearch(A, n, target):
+  for i = 0 to n-1
+    if A[i] = target then return i      // found
+  return -1                             // not present
+
+// best case 1 comparison, worst case n: O(n)
+// works on unsorted data, needs no order` },
+    { label: 'Python', title: 'linear_search.py', lang: 'py', src:
+`def linear_search(arr, target):
+    for i, value in enumerate(arr):
+        if value == target:
+            return i          # best case: first element
+    return -1                 # worst case: n comparisons, O(n)
+
+print(linear_search([12, 27, 33, 41, 58, 66, 79], 41))   # 3` },
+  ],
+
+  'binary-search': [
+    { label: 'Pseudocode', title: 'binary_search.pseudo', lang: 'pseudo', src:
+`binarySearch(A, n, target):        // A must be sorted
+  lo = 0
+  hi = n - 1
+  while lo <= hi
+    mid = lo + (hi - lo) / 2
+    if A[mid] = target then return mid
+    if A[mid] < target then lo = mid + 1     // discard the left half
+    else hi = mid - 1                        // discard the right half
+  return -1                                  // window is empty
+
+// each comparison halves the window: O(log n)` },
+    { label: 'Python', title: 'binary_search.py', lang: 'py', src:
+`def binary_search(arr, target):
+    lo, hi = 0, len(arr) - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if arr[mid] == target:
+            return mid
+        if arr[mid] < target:
+            lo = mid + 1        # throw away the left half
+        else:
+            hi = mid - 1        # throw away the right half
+    return -1                   # 7 items, at most 3 comparisons: O(log n)` },
+  ],
+
+  bubble: [
+    { label: 'Pseudocode', title: 'bubble.pseudo', lang: 'pseudo', src:
+`bubbleSort(A, n):
+  for pass = 1 to n-1
+    swapped = false
+    for j = 0 to n-1-pass
+      if A[j] > A[j+1] then
+        swap A[j], A[j+1]
+        swapped = true
+    if swapped = false then stop      // already sorted: best case O(n)
+  // worst case O(n^2), stable, in place` },
+    { label: 'Python', title: 'bubble.py', lang: 'py', src:
+`def bubble_sort(arr):
+    n = len(arr)
+    for p in range(n - 1):
+        swapped = False
+        for j in range(n - 1 - p):
+            if arr[j] > arr[j + 1]:
+                arr[j], arr[j + 1] = arr[j + 1], arr[j]
+                swapped = True
+        if not swapped:
+            break            # a clean pass means it is sorted: O(n)
+    return arr               # worst case O(n^2), stable, in place` },
+  ],
+
+  selection: [
+    { label: 'Pseudocode', title: 'selection.pseudo', lang: 'pseudo', src:
+`selectionSort(A, n):
+  for i = 0 to n-2
+    min = i
+    for j = i+1 to n-1
+      if A[j] < A[min] then min = j
+    if min <> i then swap A[i], A[min]
+  // always n(n-1)/2 comparisons: O(n^2) whatever the input
+  // exactly n-1 swaps at most, not stable` },
+    { label: 'Python', title: 'selection.py', lang: 'py', src:
+`def selection_sort(arr):
+    n = len(arr)
+    for i in range(n - 1):
+        smallest = i
+        for j in range(i + 1, n):
+            if arr[j] < arr[smallest]:
+                smallest = j
+        if smallest != i:
+            arr[i], arr[smallest] = arr[smallest], arr[i]
+    return arr        # n(n-1)/2 comparisons even if already sorted` },
+  ],
+
+  insertion: [
+    { label: 'Pseudocode', title: 'insertion.pseudo', lang: 'pseudo', src:
+`insertionSort(A, n):
+  for i = 1 to n-1
+    key = A[i]
+    j = i - 1
+    while j >= 0 and A[j] > key
+      A[j+1] = A[j]           // shift right
+      j = j - 1
+    A[j+1] = key              // drop it in the gap
+  // best case already sorted: O(n), worst case O(n^2), stable` },
+    { label: 'Python', title: 'insertion.py', lang: 'py', src:
+`def insertion_sort(arr):
+    for i in range(1, len(arr)):
+        key = arr[i]
+        j = i - 1
+        while j >= 0 and arr[j] > key:
+            arr[j + 1] = arr[j]      # slide the bigger value right
+            j -= 1
+        arr[j + 1] = key             # drop key into the gap
+    return arr       # O(n) on sorted input, O(n^2) on reversed` },
+  ],
+});
+
+TOPICS.forEach(t => { if (t.code && CODE_MORE[t.id]) t.code.more = CODE_MORE[t.id]; });
+
+Object.assign(CODE_MORE, {
+  merge: [
+    { label: 'Pseudocode', title: 'merge.pseudo', lang: 'pseudo', src:
+`mergeSort(A, lo, hi):
+  if lo >= hi then return            // one element is sorted
+  mid = lo + (hi - lo) / 2
+  mergeSort(A, lo, mid)
+  mergeSort(A, mid+1, hi)
+  merge(A, lo, mid, hi)
+
+merge(A, lo, mid, hi):
+  left  = copy of A[lo..mid]
+  right = copy of A[mid+1..hi]
+  i = j = 0; k = lo
+  while i < left.size and j < right.size
+    if left[i] <= right[j] then A[k++] = left[i++]
+    else A[k++] = right[j++]
+  copy whatever is left in either run
+// O(n log n) time, O(n) extra space, stable` },
+    { label: 'Python', title: 'merge.py', lang: 'py', src:
+`def merge_sort(arr):
+    if len(arr) <= 1:
+        return arr
+    mid = len(arr) // 2
+    left = merge_sort(arr[:mid])
+    right = merge_sort(arr[mid:])
+
+    out, i, j = [], 0, 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    out.extend(left[i:])
+    out.extend(right[j:])
+    return out        # O(n log n), stable, needs O(n) extra space` },
+  ],
+
+  quick: [
+    { label: 'Pseudocode', title: 'quick.pseudo', lang: 'pseudo', src:
+`quickSort(A, lo, hi):
+  if lo >= hi then return
+  pivot = A[hi]                  // last element as pivot
+  i = lo - 1
+  for j = lo to hi-1
+    if A[j] <= pivot then
+      i = i + 1
+      swap A[i], A[j]
+  swap A[i+1], A[hi]             // pivot lands where it belongs
+  quickSort(A, lo, i)
+  quickSort(A, i+2, hi)
+// average O(n log n), worst O(n^2) when the pivot is always extreme` },
+    { label: 'Python', title: 'quick.py', lang: 'py', src:
+`def quick_sort(arr, lo=0, hi=None):
+    if hi is None:
+        hi = len(arr) - 1
+    if lo >= hi:
+        return arr
+    pivot = arr[hi]
+    i = lo - 1
+    for j in range(lo, hi):
+        if arr[j] <= pivot:
+            i += 1
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i + 1], arr[hi] = arr[hi], arr[i + 1]   # pivot home
+    quick_sort(arr, lo, i)
+    quick_sort(arr, i + 2, hi)
+    return arr      # average O(n log n), in place` },
+  ],
+
+  'linked-list': [
+    { label: 'Pseudocode', title: 'list.pseudo', lang: 'pseudo', src:
+`Node = record
+  value
+  next
+
+traverse(head):
+  cur = head
+  while cur <> null
+    visit cur.value
+    cur = cur.next                 // O(n)
+
+insertAtHead(head, v):
+  n = new Node(v)
+  n.next = head
+  head = n                         // O(1), two writes
+
+deleteAfter(prev):
+  target = prev.next
+  prev.next = target.next
+  free target                      // O(1) with the predecessor in hand` },
+    { label: 'Python', title: 'list.py', lang: 'py', src:
+`class Node:
+    def __init__(self, value, nxt=None):
+        self.value = value
+        self.next = nxt
+
+def traverse(head):
+    cur = head
+    while cur:                 # cur is None at the end
+        print(cur.value)
+        cur = cur.next         # O(n)
+
+def insert_at_head(head, value):
+    return Node(value, head)   # two writes, O(1)
+
+def delete_after(prev):
+    if prev.next:
+        prev.next = prev.next.next   # the old node is freed` },
+  ],
+
+  'doubly-circular': [
+    { label: 'Pseudocode', title: 'doubly.pseudo', lang: 'pseudo', src:
+`Node = record
+  value
+  next
+  prev
+
+insertAfter(p, v):
+  n = new Node(v)
+  n.next = p.next
+  n.prev = p
+  p.next.prev = n
+  p.next = n                 // four writes, O(1)
+
+delete(n):
+  n.prev.next = n.next
+  n.next.prev = n.prev       // O(1), no walk to find the predecessor` },
+    { label: 'Python', title: 'doubly.py', lang: 'py', src:
+`class Node:
+    def __init__(self, value):
+        self.value = value
+        self.next = self.prev = None
+
+def insert_after(p, value):
+    n = Node(value)
+    n.next, n.prev = p.next, p
+    p.next.prev = n
+    p.next = n              # four pointer writes, O(1)
+
+def delete(n):
+    n.prev.next = n.next
+    n.next.prev = n.prev    # the node never has to be searched for` },
+  ],
+
+  stack: [
+    { label: 'Pseudocode', title: 'stack.pseudo', lang: 'pseudo', src:
+`push(s, v):
+  s.top = s.top + 1
+  s.data[s.top] = v          // O(1)
+
+pop(s):
+  if isEmpty(s) then error
+  v = s.data[s.top]
+  s.top = s.top - 1
+  return v                   // O(1)
+
+peek(s):    return s.data[s.top]
+isEmpty(s): return s.top = -1
+// LIFO: the last one in is the first one out` },
+    { label: 'Python', title: 'stack.py', lang: 'py', src:
+`class Stack:
+    def __init__(self):
+        self.data = []
+
+    def push(self, v):
+        self.data.append(v)          # O(1)
+
+    def pop(self):
+        if not self.data:
+            raise IndexError('empty stack')
+        return self.data.pop()       # O(1), removes the top
+
+    def peek(self):
+        return self.data[-1] if self.data else None` },
+  ],
+
+  queue: [
+    { label: 'Pseudocode', title: 'queue.pseudo', lang: 'pseudo', src:
+`enqueue(q, v):
+  q.data[q.tail] = v
+  q.tail = (q.tail + 1) % capacity      // O(1)
+
+dequeue(q):
+  if q.head = q.tail then error         // empty
+  v = q.data[q.head]
+  q.head = (q.head + 1) % capacity
+  return v                              // O(1)
+
+// FIFO: head chases tail around the ring, no shifting` },
+    { label: 'Python', title: 'queue.py', lang: 'py', src:
+`class Queue:
+    def __init__(self, capacity=8):
+        self.data = [None] * capacity
+        self.cap = capacity
+        self.head = self.tail = 0
+
+    def enqueue(self, v):
+        self.data[self.tail] = v
+        self.tail = (self.tail + 1) % self.cap      # wrap around
+
+    def dequeue(self):
+        v = self.data[self.head]
+        self.data[self.head] = None
+        self.head = (self.head + 1) % self.cap      # O(1), no shifting
+        return v` },
+  ],
+
+  'hash-table': [
+    { label: 'Pseudocode', title: 'hash.pseudo', lang: 'pseudo', src:
+`hash(key) = key mod m              // m buckets
+
+insert(k, v):
+  i = hash(k)
+  append (k, v) to bucket[i]       // O(1) average
+
+search(k):
+  i = hash(k)
+  for each (key, value) in bucket[i]
+    if key = k then return value   // O(1) average
+  return not found                 // O(n) worst, everything in one bucket
+
+delete(k): find it in bucket[i] and remove the entry` },
+    { label: 'Python', title: 'hash.py', lang: 'py', src:
+`BUCKETS = 7
+table = [[] for _ in range(BUCKETS)]
+
+def insert(key, value):
+    i = key % BUCKETS
+    for pair in table[i]:          # replace an existing key
+        if pair[0] == key:
+            pair[1] = value
+            return
+    table[i].append([key, value])  # O(1) average
+
+def search(key):
+    for k, v in table[key % BUCKETS]:
+        if k == key:
+            return v               # average O(1), O(n) if all collide
+    return None` },
+  ],
+
+  trees: [
+    { label: 'Pseudocode', title: 'bst.pseudo', lang: 'pseudo', src:
+`insert(root, v):
+  if root = null then return new Node(v)
+  if v < root.value then root.left = insert(root.left, v)
+  else if v > root.value then root.right = insert(root.right, v)
+  return root
+
+search(root, v):
+  while root <> null
+    if v = root.value then return true
+    if v < root.value then root = root.left
+    else root = root.right
+  return false
+// one comparison per level: O(h), O(log n) when balanced, O(n) when a chain` },
+    { label: 'Python', title: 'bst.py', lang: 'py', src:
+`class Node:
+    def __init__(self, value):
+        self.value = value
+        self.left = self.right = None
+
+def insert(root, value):
+    if root is None:
+        return Node(value)
+    if value < root.value:
+        root.left = insert(root.left, value)
+    elif value > root.value:
+        root.right = insert(root.right, value)
+    return root
+
+def search(root, value):
+    while root:
+        if value == root.value:
+            return True
+        root = root.left if value < root.value else root.right
+    return False        # cost is the height of the tree` },
+  ],
+
+  graphs: [
+    { label: 'Pseudocode', title: 'graph.pseudo', lang: 'pseudo', src:
+`BFS(start):
+  queue = [start]
+  seen  = { start }
+  while queue not empty
+    v = queue.dequeue()
+    visit v
+    for each w in adj[v]
+      if w not in seen then
+        seen.add(w)
+        queue.enqueue(w)
+// visits every vertex and edge once: O(V + E)
+
+DFS(v):
+  visit v
+  mark v as seen
+  for each w in adj[v]
+    if w not marked then DFS(w)` },
+    { label: 'Python', title: 'graph.py', lang: 'py', src:
+`from collections import deque
+
+adj = {0: [1, 2], 1: [0, 3], 2: [0, 3], 3: [1, 2]}
+
+def bfs(start):
+    seen, order = {start}, []
+    q = deque([start])
+    while q:
+        v = q.popleft()
+        order.append(v)
+        for w in adj[v]:
+            if w not in seen:
+                seen.add(w)
+                q.append(w)
+    return order        # O(V + E)
+
+def dfs(v, seen=None):
+    seen = seen or set()
+    seen.add(v)
+    for w in adj[v]:
+        if w not in seen:
+            dfs(w, seen)
+    return seen` },
+  ],
+});
+
+TOPICS.forEach(t => { if (t.code && CODE_MORE[t.id]) t.code.more = CODE_MORE[t.id]; });

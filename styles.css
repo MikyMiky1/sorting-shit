@@ -100,11 +100,7 @@ html {
 body {
   margin: 0;
   background-color: var(--ink-0);
-  background-image:
-    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--magenta) 22%, transparent) 0 120px, transparent 121px),
-    radial-gradient(circle at 88% 2%, color-mix(in srgb, var(--yellow) 26%, transparent) 0 90px, transparent 91px),
-    radial-gradient(circle at 92% 78%, color-mix(in srgb, var(--cyan) 20%, transparent) 0 140px, transparent 141px),
-    radial-gradient(circle at 4% 92%, color-mix(in srgb, var(--orange) 20%, transparent) 0 110px, transparent 111px);
+  background-image: none;
   color: var(--fg);
   font-family: var(--font);
   font-size: 16px;
@@ -365,10 +361,11 @@ ul, ol { margin: 0; padding: 0; }
   position: absolute; bottom: -22px; left: 0; right: 0;
   text-align: center; font-size: 11.5px; font-family: var(--mono); color: var(--fg-3);
 }
-.vbar.cmp { background: linear-gradient(180deg, var(--amber), color-mix(in srgb, var(--amber) 60%, transparent)); border-color: var(--amber); transform: translateY(-4px); }
-.vbar.swap { background: linear-gradient(180deg, var(--rose), color-mix(in srgb, var(--rose) 60%, transparent)); border-color: var(--rose); transform: translateY(-8px); }
-.vbar.done { background: linear-gradient(180deg, var(--emerald), color-mix(in srgb, var(--emerald) 55%, transparent)); border-color: var(--emerald); }
-.vbar.pivot { background: linear-gradient(180deg, var(--cyan), color-mix(in srgb, var(--cyan) 55%, transparent)); border-color: var(--cyan); }
+.vbar.cmp { background: var(--yellow); border-color: var(--line); transform: translateY(-4px); }
+.vbar.swap { background: var(--red); border-color: var(--line); transform: translateY(-8px); }
+.vbar.done { background: var(--green); border-color: var(--line); }
+.vbar.pivot { background: var(--cyan); border-color: var(--line); }
+.vbar { background: color-mix(in srgb, var(--accent) 82%, var(--ink-1)); }
 .vbar.key { box-shadow: 0 0 0 2px var(--accent), 0 10px 24px -10px var(--accent); }
 
 /* array cells */
@@ -822,7 +819,7 @@ tbody tr:hover td { background: var(--surface); }
 .rail a:hover { background: var(--surface-2); border-color: var(--line); box-shadow: 3px 3px 0 var(--line); }
 .rail a[aria-current="page"] {
   background: var(--accent);
-  color: #fff;
+  color: var(--c-on, #111014);
   border: 2px solid var(--line);
   box-shadow: 4px 4px 0 var(--line);
   transform: translate(-1px, -1px);
@@ -836,7 +833,7 @@ tbody tr:hover td { background: var(--surface); }
 .kicker {
   display: inline-block;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-on, #111014);
   border: 2px solid var(--line);
   padding: 4px 10px;
   border-radius: 4px;
@@ -907,7 +904,7 @@ tbody tr:hover td { background: var(--surface); }
 }
 .btn:hover { background: var(--yellow); color: #111014; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--line); }
 .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
-.btn.primary { background: var(--magenta); color: #fff; border-color: var(--line); box-shadow: var(--shadow-1); }
+.btn.primary { background: var(--magenta); color: #111014; border-color: var(--line); box-shadow: var(--shadow-1); }
 .btn.primary:hover { background: var(--orange); color: #111014; filter: none; }
 
 /* --- chips --- */
@@ -927,7 +924,7 @@ tbody tr:hover td { background: var(--surface); }
 .panel-head {
   background: var(--accent);
   border-bottom: var(--edge) solid var(--line);
-  color: #fff;
+  color: var(--accent-on, #111014);
 }
 [data-theme="light"] .panel-head { color: #111014; }
 .panel-title { color: inherit; font-weight: 900; letter-spacing: .14em; }
@@ -956,7 +953,7 @@ tbody tr:hover td { background: var(--surface); }
   box-shadow: 9px 9px 0 var(--line);
   background: color-mix(in srgb, var(--c) 14%, var(--surface));
 }
-.tile-k { color: var(--fg); background: var(--c); border: 2px solid var(--line); display: inline-block; padding: 2px 7px; border-radius: 4px; letter-spacing: .1em; font-weight: 900; }
+.tile-k { color: var(--c-on, #111014); background: var(--c); border: 2px solid var(--line); display: inline-block; padding: 2px 7px; border-radius: 4px; letter-spacing: .1em; font-weight: 900; }
 .tile-t { font-weight: 800; font-size: 16px; }
 .tile-d { color: var(--fg-3); }
 
@@ -1056,6 +1053,11 @@ tbody tr:hover td { background: color-mix(in srgb, var(--accent) 16%, transparen
   background: var(--surface);
   color: var(--fg-3);
   font-weight: 600;
+  font-size: 12px;
+  letter-spacing: .04em;
+  padding: 14px var(--sp-5);
+  text-align: center;
+  opacity: .8;
 }
 .foot a { border-bottom: 2px solid var(--accent); }
 
@@ -1235,3 +1237,449 @@ tbody tr:hover td { background: color-mix(in srgb, var(--accent) 16%, transparen
   }
   .vbar.cmp, .vbar.swap, .vbar.done, .vbar.pivot { transform: none !important; }
 }
+
+/* ============================================================
+   ROUND 2 · contrast, more colour, ambient motion
+   ============================================================ */
+
+/* --- text on bright fills is ink, not white ----------------- */
+:root { --on-bright: #111014; --on-deep: #fff6e8; }
+
+.rail a[aria-current="page"],
+.kicker,
+.panel-head,
+.btn.primary,
+.tile-k,
+.hero-actions .btn:first-child { color: var(--c-on, var(--accent-on, var(--on-bright))); }
+
+.panel-head .speed { color: inherit; opacity: .85; }
+.panel-title { color: inherit; }
+
+thead th { color: var(--accent-on, var(--on-bright)); background: var(--accent); border-bottom: 2px solid var(--line); }
+
+/* pointer labels ride on a solid accent chip now */
+.ptr span { background: var(--accent); color: var(--accent-on, var(--on-bright)); border: 2px solid var(--line); font-weight: 700; }
+.ptr { color: var(--accent-on, var(--on-bright)); }
+
+/* --- a real light-mode syntax palette ----------------------- */
+[data-theme="light"] .code { background: #f6f4ef; }
+[data-theme="light"] .code pre { color: #1b1a24; }
+[data-theme="light"] .code pre .k { color: #7c3aed; }
+[data-theme="light"] .code pre .t { color: #0b6f8f; }
+[data-theme="light"] .code pre .c { color: #4b5563; }
+[data-theme="light"] .code pre .n { color: #a15c00; }
+[data-theme="light"] .code pre .s { color: #0f766e; }
+[data-theme="light"] .code-head { color: #3a3340; }
+
+/* --- more colour: the accent carries through the page ------- */
+.view-head { position: relative; padding-bottom: 14px; }
+.view-head::after {
+  content: ""; display: block; height: 10px; margin-top: 18px;
+  background:
+    linear-gradient(90deg, var(--accent) 0 22%, var(--line) 22% 23%, var(--yellow) 23% 46%, var(--line) 46% 47%, var(--cyan) 47% 68%, var(--line) 68% 69%, var(--orange) 69% 100%);
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 var(--line);
+}
+.viz-stage { background: color-mix(in srgb, var(--accent) 9%, var(--ink-2)); }
+[data-theme="light"] .viz-stage { background: color-mix(in srgb, var(--accent) 7%, #fff); }
+.viz-bar { background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); }
+.block h3::before { background: var(--accent); }
+.section-label { color: var(--fg); }
+.section-label::after { background: linear-gradient(90deg, var(--magenta), var(--orange) 40%, var(--yellow) 70%, var(--cyan)); }
+.rail-group h2 { color: var(--fg-2); }
+.rail-group a .dot { background: var(--c); }
+.foot { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.pager a { border-left: 6px solid var(--accent); }
+.callout { border-left: 8px solid var(--yellow); }
+
+/* --- kill the pill badge above the headline ----------------- */
+.hero-tag {
+  background: none; border: 0; box-shadow: none; border-radius: 0;
+  padding: 0; transform: none;
+  color: var(--fg-3); font-size: 10.5px; letter-spacing: .22em; font-weight: 800;
+}
+.hero-tag i { display: none; }
+
+/* --- ambient: slow drifting colour behind everything -------- */
+.ambient {
+  position: fixed; inset: -25vmax; z-index: -1; pointer-events: none;
+  opacity: .5;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--magenta) 34%, transparent), transparent) 18% 22% / 46vmax 46vmax no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--cyan) 30%, transparent), transparent) 82% 12% / 40vmax 40vmax no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--yellow) 30%, transparent), transparent) 72% 84% / 44vmax 44vmax no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--orange) 26%, transparent), transparent) 8% 78% / 38vmax 38vmax no-repeat;
+  filter: blur(6px);
+  animation: ambient-drift 54s ease-in-out infinite alternate;
+}
+[data-theme="light"] .ambient { opacity: .34; }
+@keyframes ambient-drift {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(2.5%, -2%, 0) rotate(4deg) scale(1.06); }
+  100% { transform: translate3d(-2%, 2.5%, 0) rotate(-3deg) scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient { animation: none; }
+}
+
+/* --- specificity pass: the same rule, said louder ------------ */
+nav.rail a[aria-current="page"] { color: var(--c-on, #111014); }
+.table-wrap thead th,
+[data-theme="light"] thead th,
+thead th.mono,
+.table-wrap thead th.mono { color: var(--accent-on, #111014); background: var(--accent); }
+button.btn.primary,
+.viz-bar .btn.primary,
+.hero-actions .btn.primary { color: #111014; }
+a.skip, a.skip:focus { color: #111014; background: var(--magenta); }
+.stat b { color: inherit; }
+
+/* --- accent-on wins in both themes --------------------------- */
+[data-theme="light"] .kicker,
+[data-theme="light"] .panel-head,
+[data-theme="light"] .panel-title,
+[data-theme="light"] .panel-head .speed { color: var(--accent-on, #111014); }
+nav.rail a[aria-current="page"],
+nav.rail a[aria-current="page"]:hover,
+nav.rail a[aria-current="page"]:focus { color: var(--c-on, #111014); }
+
+/* --- the active rail item wears its own section colour ------- */
+nav.rail a[aria-current="page"] { background: var(--c, var(--accent)); }
+
+/* ============================================================
+   ROUND 2b · the tree and the sorts
+   ============================================================ */
+
+/* --- sort bars: five readable states, ink labels ------------- */
+.viz-stage .vbar span { color: var(--fg); font-weight: 700; }
+[data-theme="dark"] .viz-stage .vbar span { color: var(--fg-2); }
+.vbar.cmp, .vbar.swap, .vbar.done, .vbar.pivot { box-shadow: 3px 3px 0 var(--line); }
+.vbar.cmp { outline: 3px solid var(--line); outline-offset: -1px; }
+.vbar.swap { outline: 3px solid var(--line); outline-offset: -1px; }
+
+/* --- tree: edges visible in both themes, text follows the fill */
+.tedge { stroke: color-mix(in srgb, var(--fg) 55%, transparent); stroke-width: 1.6; }
+[data-theme="light"] .tedge { stroke: color-mix(in srgb, #111014 55%, transparent); }
+.tnode circle { fill: var(--surface-2); stroke: var(--line); stroke-width: 2.2; }
+[data-theme="light"] .tnode circle { fill: #fffdf8; }
+.tnode text { fill: var(--fg); font-weight: 800; }
+[data-theme="light"] .tnode text { fill: #111014; }
+.tnode.act circle { fill: var(--yellow); }
+.tnode.vis circle { fill: var(--green); }
+.tnode.act text, .tnode.vis text { fill: #111014; }
+.tnode.act circle, .tnode.vis circle { stroke: var(--line); }
+
+/* --- first paint after mount, reset or topic switch snaps ---- */
+.viz-stage.snap * { transition: none !important; animation: none !important; }
+
+/* --- viz stages: clean ground so the structures read --------- */
+.viz-stage { background: #0b0a0e; }
+[data-theme="light"] .viz-stage { background: #fffdf8; }
+.viz-stage .vbar { background: var(--accent); }
+.viz-stage .vbar.cmp { background: var(--yellow); }
+.viz-stage .vbar.swap { background: var(--red); }
+.viz-stage .vbar.done { background: var(--green); }
+.viz-stage .vbar.pivot { background: var(--cyan); }
+
+/* --- tree drawing: sized, centred, legible ------------------ */
+.tree-svg { display: block; margin: 0 auto; max-height: 300px; }
+.tnode circle { r: 19; }
+.tnode text { font-size: 13px; }
+.tnode.act circle { fill: var(--yellow); }
+.tnode.vis circle { fill: var(--green); }
+.tnode.act text, .tnode.vis text { fill: #111014; }
+.tedge { stroke: color-mix(in srgb, var(--fg) 62%, transparent); stroke-width: 2; }
+[data-theme="light"] .tedge { stroke: #111014; opacity: .55; }
+.list-label, .nullptr { color: var(--fg-3); }
+
+/* --- tree node states: current, path already walked, new --- */
+.tnode.path circle { fill: var(--cyan); }
+.tnode.path text { fill: #111014; }
+.tnode.act circle { fill: var(--yellow); }
+.tnode.vis circle { fill: var(--green); }
+.tnode.act text, .tnode.vis text, .tnode.path text { fill: #111014; }
+
+/* --- code switcher: C++, pseudocode, Python ------------------ */
+.code-head { gap: 12px; }
+.code-file { font-family: var(--mono); letter-spacing: .02em; text-transform: none; font-size: 12px; color: var(--fg-2); }
+[data-theme="light"] .code-file { color: #3a3340; }
+.code-tabs { display: flex; gap: 6px; margin-left: auto; margin-right: 6px; }
+.code-tab {
+  border: 2px solid var(--line); background: var(--surface-2); color: var(--fg-2);
+  font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--line);
+}
+[data-theme="light"] .code-tab { background: #fffdf8; color: #3a3340; }
+.code-tab:hover { background: var(--yellow); color: #111014; }
+.code-tab.on { background: var(--accent); color: var(--accent-on, #111014); box-shadow: 2px 2px 0 var(--line); }
+.code-pane { display: none; }
+.code-pane.on { display: block; }
+
+/* --- progress: rail counter, ticks, study button ------------- */
+.rail-progress { margin: 6px 0 14px; }
+.rail-progress-bar { height: 10px; border: 2px solid var(--line); background: var(--surface-2); box-shadow: 2px 2px 0 var(--line); overflow: hidden; }
+.rail-progress-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--magenta), var(--orange) 55%, var(--yellow)); transition: width .3s var(--ease); }
+.rail-progress span { display: block; margin-top: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3); }
+.rail-progress b { color: var(--fg); }
+.rail a.done { color: var(--fg-2); }
+.rail a .tick { margin-left: auto; color: var(--green); font-weight: 900; }
+.rail a[aria-current="page"] .tick { color: #111014; }
+[data-theme="light"] .rail a[aria-current="page"] .tick { color: #111014; }
+.rail a { display: flex; align-items: center; gap: 8px; }
+
+.study-row { display: flex; align-items: center; gap: 12px; margin: 26px 0 6px; flex-wrap: wrap; }
+.study-btn.on { background: var(--green); color: #111014; }
+.study-note { font-size: 11.5px; color: var(--fg-3); }
+
+/* --- active rail item: keep the section colour readable ----- */
+[data-theme="light"] nav.rail a[aria-current="page"],
+nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(--c, var(--accent)); }
+
+/* ============================================================
+   ROUND 3 · the ambient field stays out of the content
+   ============================================================ */
+
+/* the colour field is dim, blurred and strictly behind the page */
+.ambient {
+  opacity: .26;
+  filter: blur(46px) saturate(1.05);
+}
+[data-theme="light"] .ambient { opacity: .17; }
+
+/* every content surface is opaque, so nothing bleeds through */
+.panel, .block, .table-wrap, .code, .pager a, .tile, .callout, .viz-stage, .viz-bar, .stat, .chip, .study-row { background-color: var(--surface); }
+.panel { background-color: var(--surface); }
+.block { background-color: var(--surface); }
+.viz-stage { background-color: #0b0a0e; }
+[data-theme="light"] .viz-stage { background-color: #fffdf8; }
+
+
+/* --- the speed slider gets the same treatment as everything else --- */
+.speed input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 104px; height: 18px; background: transparent; cursor: pointer;
+}
+.speed input[type="range"]::-webkit-slider-runnable-track {
+  height: 12px; border: 2px solid var(--line); border-radius: 3px;
+  background:
+    linear-gradient(90deg, var(--accent) 0 var(--val, 55%), transparent var(--val, 55%)),
+    var(--surface);
+  box-shadow: 2px 2px 0 var(--line);
+}
+.speed input[type="range"]::-moz-range-track {
+  height: 12px; border: 2px solid var(--line); border-radius: 3px;
+  background: var(--surface); box-shadow: 2px 2px 0 var(--line);
+}
+.speed input[type="range"]::-moz-range-progress {
+  height: 12px; border-radius: 3px; background: var(--accent);
+}
+.speed input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 20px; margin-top: -6px;
+  border: 2px solid var(--line); border-radius: 3px;
+  background: var(--yellow); box-shadow: 2px 2px 0 var(--line);
+  transition: transform .12s var(--snap), background .12s linear;
+}
+.speed input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 20px; border: 2px solid var(--line); border-radius: 3px;
+  background: var(--yellow); box-shadow: 2px 2px 0 var(--line);
+}
+.speed input[type="range"]:hover::-webkit-slider-thumb { background: var(--cyan); transform: translateY(-1px); }
+.speed input[type="range"]:focus-visible::-webkit-slider-thumb { background: var(--cyan); outline: 2px solid var(--line); }
+.speed { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; }
+
+/* panel headers: a shade deeper, text colour matched to the band */
+.panel .panel-head {
+  background: color-mix(in srgb, var(--accent) 82%, #000);
+  color: var(--accent-on, var(--on-bright));
+}
+[data-theme="light"] .panel .panel-head {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+  color: var(--accent-on, var(--on-bright));
+}
+.panel .panel-head .panel-title,
+.panel .panel-head .speed { color: inherit; opacity: .92; }
+
+/* --- panel heads: full section colour, ink on bright, cream on deep --- */
+.panel .panel-head { background: var(--accent); color: var(--accent-on, var(--on-bright)); }
+[data-theme="light"] .panel .panel-head { background: color-mix(in srgb, var(--accent) 88%, #fff); color: var(--accent-on, var(--on-bright)); }
+
+/* --- binary search window cells: dark tint in dark, not a pale wash --- */
+[data-theme="dark"] .cell.window { background: color-mix(in srgb, var(--accent) 42%, var(--surface-2)); color: var(--fg); }
+[data-theme="light"] .cell.window { background: color-mix(in srgb, var(--accent) 22%, #fffdf8); color: #111014; }
+.cell small { color: inherit; opacity: .72; }
+
+/* --- light theme: the band is lightened, so the text is ink --- */
+[data-theme="light"] .panel .panel-head,
+[data-theme="light"] .panel .panel-head .panel-title,
+[data-theme="light"] .panel .panel-head .speed { color: #000; }
+
+/* --- mobile: the step caption wraps instead of clipping ------ */
+@media (max-width: 560px) {
+  .viz-caption { white-space: normal; line-height: 1.45; }
+  .viz-bar { flex-wrap: wrap; row-gap: 10px; }
+  .cells { scroll-snap-type: x proximity; }
+  .cell { scroll-snap-align: center; }
+}
+
+/* ============================================================
+   ROUND 4 · dark mode gets its colour back
+   The ground stays darker than the panels so they pop, the
+   colour lives in the gutters and in the chrome, and every
+   content surface is still opaque.
+   ============================================================ */
+
+[data-theme="dark"] {
+  --ink-0: #0a0810;
+  --ink-1: #1a1424;
+  --ink-2: #241c30;
+  --surface: #221a2e;
+  --surface-2: #2b2239;
+  --surface-3: #372c47;
+  --magenta: #ff2d95;
+  --yellow:  #ffd83d;
+  --cyan:    #2ae0ff;
+  --orange:  #ff7a1a;
+  --green:   #00d47a;
+  --violet:  #9b6bff;
+  --red:     #ff5a45;
+}
+
+/* the colour field is back: saturated, moving, still behind panels */
+[data-theme="dark"] .ambient { opacity: .62; filter: blur(26px) saturate(1.35); }
+.ambient { animation-duration: 38s; }
+
+/* panels sit proud of the ground with a coloured edge */
+[data-theme="dark"] .panel { box-shadow: 8px 8px 0 color-mix(in srgb, var(--accent) 42%, #000); }
+[data-theme="dark"] .block,
+[data-theme="dark"] .table-wrap,
+[data-theme="dark"] .code { box-shadow: 6px 6px 0 color-mix(in srgb, var(--accent) 26%, #000); }
+[data-theme="dark"] .tile { box-shadow: 7px 7px 0 color-mix(in srgb, var(--c) 45%, #000); }
+[data-theme="dark"] .tile:hover { box-shadow: 10px 10px 0 color-mix(in srgb, var(--c) 70%, #000); }
+
+/* chrome: a saturated band under the top bar and a lit rail */
+[data-theme="dark"] .bar { box-shadow: 0 6px 0 -2px color-mix(in srgb, var(--magenta) 70%, #000); }
+[data-theme="dark"] .rail { background: color-mix(in srgb, var(--surface) 82%, #000); border-right: 3px solid var(--line); }
+[data-theme="dark"] .rail a[aria-current="page"] { box-shadow: 5px 5px 0 color-mix(in srgb, var(--c) 60%, #000); }
+
+/* stronger torn-paper banner */
+[data-theme="dark"] .hero::before { opacity: 1; filter: saturate(1.18); }
+[data-theme="dark"] .hero::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 116px; height: 26px; z-index: -1;
+  background:
+    radial-gradient(circle at 12% 0, var(--magenta) 0 9px, transparent 10px),
+    radial-gradient(circle at 32% 0, var(--yellow) 0 7px, transparent 8px),
+    radial-gradient(circle at 58% 0, var(--cyan) 0 11px, transparent 12px),
+    radial-gradient(circle at 81% 0, var(--orange) 0 8px, transparent 9px);
+  background-repeat: no-repeat;
+}
+
+/* brighter accents in the chrome */
+[data-theme="dark"] .section-label::after {
+  background: linear-gradient(90deg, var(--magenta), var(--orange) 34%, var(--yellow) 62%, var(--cyan));
+  height: 5px;
+}
+[data-theme="dark"] .view-head::after { filter: saturate(1.2); }
+[data-theme="dark"] .study-btn { box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent) 55%, #000); }
+
+/* ============================================================
+   ROUND 5 · wave banner and the little hanging things
+   ============================================================ */
+
+/* the banner: colour blocks behind a moving wave mask, with the
+   outline sliding in step so the edge actually undulates */
+.hero { isolation: isolate; }
+.hero-band {
+  position: absolute; left: -8px; right: -8px; top: -8px;
+  height: 150px; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg,
+    #ff2d95 0 26%, #2ae0ff 26% 44%, #ffd83d 44% 71%, #ff7a1a 71% 100%);
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: 0 0; mask-position: 0 0;
+  animation: wave-flow 9s linear infinite;
+}
+.hero-edge {
+  position: absolute; left: -8px; right: -8px; top: -3px;
+  height: 150px; z-index: -1; pointer-events: none;
+  background: #0d0b12;
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: 0 0; mask-position: 0 0;
+  animation: wave-flow 9s linear infinite;
+}
+@keyframes wave-flow {
+  from { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to   { -webkit-mask-position: -220px 0; mask-position: -220px 0; }
+}
+/* the drop layer: behind every piece of content on every page */
+.bg-drops {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none; display: block;
+}
+.hero { padding-top: 168px; }
+.hero::before { display: none; }
+[data-theme="dark"] .hero::before { display: none; }
+
+/* --- the hanging shapes: many, small, always moving --------- */
+/* every shape runs three loops at once: a fall cycle (detach, drop,
+   fade), a slow side-to-side sway, and a slow shape morph so it is
+   never the same blob twice. All timings are randomised in app.js. */
+.drips {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 10px; pointer-events: none; overflow: visible;
+}
+.drips {
+  position: fixed; left: 0; right: 0; top: var(--bar-h);
+  height: 34px; z-index: 4; overflow: hidden;
+}
+.drips span {
+  position: absolute; top: 0; display: block;
+  border: 0;
+  transform-origin: top center;
+  transition: clip-path .55s cubic-bezier(.4,0,.2,1);
+  filter: drop-shadow(1.4px 0 0 #000) drop-shadow(-1.4px 0 0 #000)
+          drop-shadow(0 1.4px 0 #000) drop-shadow(0 -1.4px 0 #000);
+  will-change: translate, scale, rotate, border-radius, opacity;
+  animation:
+    drip-fall var(--dur, 4.4s) linear var(--delay, 0s) infinite,
+    drip-sway var(--swaydur, 3.2s) ease-in-out var(--swaydelay, 0s) infinite alternate;
+}
+@keyframes drip-fall {
+  0%   { opacity: 0; translate: 0 -2px; scale: 1 0.15; }
+  6%   { opacity: 1; }
+  18%  { opacity: 1; translate: 0 2px;  scale: 1 1; }
+  62%  { opacity: 1; translate: 0 calc(var(--fall, 60px) * 0.5); scale: 1 1.3; }
+  90%  { opacity: 0.9; translate: 0 var(--fall, 60px); scale: 0.86 1.55; }
+  100% { opacity: 0; translate: 0 calc(var(--fall, 60px) * 1.15); scale: 0.7 1.7; }
+}
+@keyframes drip-sway {
+  from { rotate: calc(-1 * var(--sway, 4deg)); }
+  to   { rotate: var(--sway, 4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-band, .hero-edge { animation: none; }
+  .drips span { animation: none; opacity: 1; translate: 0 0; scale: 1 1; rotate: 0deg; transition: none; }
+  .drips { display: none; }
+}
+
+/* the wave banner brings its own drips; no double layer on home */
+body.has-hero .drips { display: none; }
+
+/* --- every page gets the same wave edge under the bar ------- */
+.page-wave {
+  position: fixed; left: 0; right: 0; top: var(--bar-h);
+  height: 30px; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--magenta) 0 25%, var(--cyan) 25% 45%, var(--yellow) 45% 75%, var(--orange) 75% 100%);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H100 V11 C 88 19 76 5 64 11 C 52 17 40 6 28 12 C 16 18 8 8 0 13 Z' fill='black'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H100 V11 C 88 19 76 5 64 11 C 52 17 40 6 28 12 C 16 18 8 8 0 13 Z' fill='black'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+body.has-hero .page-wave { display: none; }
+.drips { top: calc(var(--bar-h) + 12px); height: 34px; }
+
+/* the strip the shapes live in: no text can ever be under it */
+.view-head { padding-top: 46px; }
+@media (max-width: 700px) { .view-head { padding-top: 44px; } }

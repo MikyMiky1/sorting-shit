@@ -12,7 +12,7 @@
 <meta property="og:description" content="Every structure in the course, animated, with C++ and complexity.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <script>
   try {
     var t = localStorage.getItem('datalab-theme');
@@ -22,6 +22,7 @@
 </script>
 </head>
 <body>
+<canvas class="bg-drops" aria-hidden="true"></canvas>
 
 <a class="skip" href="#view">Skip to content</a>
 
@@ -47,6 +48,9 @@
   </button>
 </header>
 
+<div class="page-wave" aria-hidden="true"></div>
+<div class="drips" aria-hidden="true"></div>
+
 <div class="rail-scrim" id="scrim"></div>
 
 <noscript>
@@ -61,12 +65,11 @@
 </div>
 
 <footer class="foot">
-  DataLab · a study companion for CF216 Data Structures.
-  Built from the course lectures and labs. No tracking, no accounts, works offline once loaded.
+  <span>Made by MikyMikx</span>
 </footer>
 
-<script src="data.js?v=4"></script>
-<script src="viz.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="viz.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

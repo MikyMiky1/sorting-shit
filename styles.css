@@ -1053,6 +1053,11 @@ tbody tr:hover td { background: color-mix(in srgb, var(--accent) 16%, transparen
   background: var(--surface);
   color: var(--fg-3);
   font-weight: 600;
+  font-size: 12px;
+  letter-spacing: .04em;
+  padding: 14px var(--sp-5);
+  text-align: center;
+  opacity: .8;
 }
 .foot a { border-bottom: 2px solid var(--accent); }
 
@@ -1582,30 +1587,52 @@ nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(-
    ROUND 5 · wave banner and the little hanging things
    ============================================================ */
 
-/* the home banner is a wave now, drawn as an SVG so the edge is
-   smooth and the outline survives */
-.hero-wave {
+/* the banner: colour blocks behind a moving wave mask, with the
+   outline sliding in step so the edge actually undulates */
+.hero { isolation: isolate; }
+.hero-band {
   position: absolute; left: -8px; right: -8px; top: -8px;
-  width: calc(100% + 16px); height: 150px;
-  z-index: -1; display: block; pointer-events: none;
+  height: 150px; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg,
+    #ff2d95 0 26%, #2ae0ff 26% 44%, #ffd83d 44% 71%, #ff7a1a 71% 100%);
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: 0 0; mask-position: 0 0;
+  animation: wave-flow 9s linear infinite;
+}
+.hero-edge {
+  position: absolute; left: -8px; right: -8px; top: -3px;
+  height: 150px; z-index: -1; pointer-events: none;
+  background: #0d0b12;
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: 0 0; mask-position: 0 0;
+  animation: wave-flow 9s linear infinite;
+}
+@keyframes wave-flow {
+  from { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to   { -webkit-mask-position: -220px 0; mask-position: -220px 0; }
+}
+/* the drop layer: behind every piece of content on every page */
+.bg-drops {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none; display: block;
 }
 .hero { padding-top: 168px; }
-.hero::before { display: none; }          /* the zigzag band is gone */
+.hero::before { display: none; }
 [data-theme="dark"] .hero::before { display: none; }
 
 /* --- the hanging shapes: many, small, always moving --------- */
 /* every shape runs three loops at once: a fall cycle (detach, drop,
    fade), a slow side-to-side sway, and a slow shape morph so it is
    never the same blob twice. All timings are randomised in app.js. */
-.drips, .hero-drips {
+.drips {
   position: absolute; left: 0; right: 0; top: 0;
   height: 10px; pointer-events: none; overflow: visible;
 }
 .drips {
   position: fixed; left: 0; right: 0; top: var(--bar-h);
-  height: 56px; z-index: 4; overflow: hidden;
+  height: 34px; z-index: 4; overflow: hidden;
 }
-.drips span, .hero-drips span {
+.drips span {
   position: absolute; top: 0; display: block;
   border: 0;
   transform-origin: top center;
@@ -1630,13 +1657,9 @@ nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(-
   to   { rotate: var(--sway, 4deg); }
 }
 
-}
-
-/* the hero ones hang off the wave itself and can fall further */
-.hero-drips { top: 118px; height: 58px; z-index: -1; }
-
 @media (prefers-reduced-motion: reduce) {
-  .drips span, .hero-drips span { animation: none; opacity: 1; translate: 0 0; scale: 1 1; rotate: 0deg; transition: none; }
+  .hero-band, .hero-edge { animation: none; }
+  .drips span { animation: none; opacity: 1; translate: 0 0; scale: 1 1; rotate: 0deg; transition: none; }
   .drips { display: none; }
 }
 
@@ -1655,8 +1678,8 @@ body.has-hero .drips { display: none; }
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
 }
 body.has-hero .page-wave { display: none; }
-.drips { top: calc(var(--bar-h) + 18px); height: 40px; }
+.drips { top: calc(var(--bar-h) + 12px); height: 34px; }
 
 /* the strip the shapes live in: no text can ever be under it */
-.view-head { padding-top: 68px; }
-@media (max-width: 700px) { .view-head { padding-top: 64px; } }
+.view-head { padding-top: 46px; }
+@media (max-width: 700px) { .view-head { padding-top: 44px; } }

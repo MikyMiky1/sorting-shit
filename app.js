@@ -991,6 +991,16 @@ function route() {
   else if (lab) main.innerHTML = labHTML(lab);
   else main.innerHTML = topicHTML(topic);
   document.body.dataset.view = view;
+  // one accent per group: the page says which group it belongs to and the
+  // stylesheet picks the colour, so nothing shouts in four voices at once
+  const LAB_GROUP = {
+    '3d': 'nonlinear', 'memory-lab': 'foundations', 'graph-lab': 'nonlinear',
+    'race-lab': 'sorting', 'bigo-lab': 'foundations', 'hash-lab': 'linear',
+    'break-lab': 'sorting', 'recursion-lab': 'nonlinear', 'avl-lab': 'nonlinear',
+    'exam-lab': 'foundations', 'grade-lab': 'searching',
+  };
+  document.body.dataset.group = view === 'home' ? 'home'
+    : (lab ? (LAB_GROUP[view] || 'explore') : (topic ? topic.group : 'home'));
   document.body.classList.toggle('has-hero', view === 'home');
   paintWave();
   requestAnimationFrame(paintWave);

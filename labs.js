@@ -357,6 +357,10 @@ const Labs = (function () {
               '<circle cx="' + n.x + '" cy="' + n.y + '" r="17"/><text x="' + n.x + '" y="' + (n.y + 5) + '">' + n.label + '</text></g>').join('') +
           '</svg>' +
           '<p class="gp-log">' + v.log + '</p>' +
+          (steps.length > 1 ? '<div class="gp-logpanel" data-gp-log aria-label="Every step of this run">' +
+            '<ol class="gp-steps">' + steps.map((st, i) =>
+              '<li class="' + (i === at ? 'on' : '') + (i < at ? ' past' : '') + '" data-step="' + i + '"><b>' + (i + 1) + '</b><span>' + st.log + '</span></li>').join('') +
+            '</ol></div>' : '') +
           (distRows ? '<div class="gp-dists">' + distRows + '</div>' : '') +
           '<p class="gp-cost">' + COST[algo] + '</p>' +
           '<p class="gp-msg">edges as letter pairs and weights, for example A-B:4, B-C:2. Drag a node to move it, click one to set the start.</p>';
@@ -375,6 +379,7 @@ const Labs = (function () {
         });
         live.querySelectorAll('[data-gp]').forEach(b => b.addEventListener('click', () => {
           const k = b.dataset.gp;
+          if (typeof Sound !== 'undefined') Sound.play(k === 'prev' || k === 'reset' ? 'back' : 'step');
           if (k === 'play') return timer ? stop() : play();
           stop();
           if (k === 'next') frame(at + 1);
@@ -423,6 +428,19 @@ const Labs = (function () {
         });
         svg.addEventListener('pointerup', () => { drag = null; setTimeout(() => { dragMoved = false; }, 60); });
         svg.addEventListener('pointercancel', () => { drag = null; });
+
+        // the log scrolls on its own; a step you tap jumps the run to that step
+        const logPanel = live.querySelector('[data-gp-log]');
+        if (logPanel) {
+          logPanel.querySelectorAll('[data-step]').forEach(li => li.addEventListener('click', () => {
+            stop();
+            frame(Number(li.dataset.step));
+            refresh3d();
+          }));
+          if (typeof Motion !== 'undefined') Motion.elastic(logPanel);
+          const here = logPanel.querySelector('li.on');
+          if (here) logPanel.scrollTop = Math.max(0, here.offsetTop - logPanel.clientHeight / 2 + here.offsetHeight / 2);
+        }
       }
 
       form.addEventListener('submit', e => {
@@ -984,6 +1002,10 @@ const Labs = (function () {
             '<div class="rs-frame' + (i === 0 ? ' top' : '') + '"><b>' + f.fn + '</b><span>' + f.args + '</span>' + (f.locals ? '<em>' + f.locals + '</em>' : '') + '</div>').join('') :
             '<div class="rs-empty">stack empty</div>') + '</div>' +
           '<p class="gp-log">' + v.log + '</p>' +
+          (steps.length > 1 ? '<div class="gp-logpanel" data-gp-log aria-label="Every step of this run">' +
+            '<ol class="gp-steps">' + steps.map((st, i) =>
+              '<li class="' + (i === at ? 'on' : '') + (i < at ? ' past' : '') + '" data-step="' + i + '"><b>' + (i + 1) + '</b><span>' + st.log + '</span></li>').join('') +
+            '</ol></div>' : '') +
           '<p class="gp-hint">the frame on top is the call running now · depth ' + v.stack.length + '</p>';
 
         live.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => {
@@ -1254,13 +1276,42 @@ const Labs = (function () {
         st.seen++;
         if (right) {
           st.right++;
+          st.streak = (st.streak || 0) + 1;
+          st.best = Math.max(st.best || 0, st.streak);
           st.boxes[q.id] = Math.min(3, (st.boxes[q.id] || 1) + 1);
           st.wrong = st.wrong.filter(x => x !== q.id);
         } else {
+          st.streak = 0;
           st.boxes[q.id] = 1;
           if (st.wrong.indexOf(q.id) === -1) st.wrong.push(q.id);
         }
         save(st);
+      }
+
+      /* How big the reward is. A run of right answers escalates, but it stops
+         growing at four levels: a hundredth right answer has to be as quick and
+         as quiet as the first one, so nothing here gets longer with the streak. */
+      function streakLevel() {
+        return Math.min(3, Math.floor(((st.streak || 1) - 1) / 3));
+      }
+
+      function celebrate(right) {
+        const card = host.querySelector('.ex-q');
+        if (card) {
+          if (right) {
+            const lv = streakLevel();
+            const perfect = (st.streak || 0) > 0 && st.streak % 10 === 0;
+            if (typeof Motion !== 'undefined') Motion.win(card, lv, perfect);
+            if (typeof Sound !== 'undefined') Sound.play('correct', { level: lv });
+          } else {
+            // a wrong answer is flat and quiet: the card settles, nothing else
+            if (typeof Motion !== 'undefined') Motion.deflate(card);
+            if (typeof Sound !== 'undefined') Sound.play('wrong');
+          }
+        }
+        if (typeof Motion !== 'undefined') {
+          host.querySelectorAll('.ex-stats b[data-stat]').forEach(b => Motion.tick(b));
+        }
       }
 
       function whyBlock(q, right, chosen) {
@@ -1286,7 +1337,7 @@ const Labs = (function () {
 
         host.innerHTML =
           '<div class="ex-top"><span class="ex-count">question ' + (idx + 1) + ' of ' + BANK.length + '</span>' +
-            '<span class="ex-stats">seen ' + st.seen + ' · right ' + st.right + ' · box 1 ' + due + ' · wrong list ' + st.wrong.length + '</span></div>' +
+            '<span class="ex-stats">seen <b data-stat="seen">' + st.seen + '</b> · right <b data-stat="right">' + st.right + '</b> · streak <b data-stat="streak">' + (st.streak || 0) + '</b> · box 1 ' + due + ' · wrong list ' + st.wrong.length + '</span></div>' +
           '<div class="ex-q"><span class="ex-topic">' + q.topic + '</span><span class="ex-level lv-' + q.level + '">' + (LEVELS[q.level] || q.level) + '</span>' +
             '<span class="ex-kind">' + (q.type === 'short' ? 'short answer' : q.type === 'trace' ? 'trace the code' : 'multiple choice') + '</span>' +
             '<h3>' + q.q + '</h3></div>' +
@@ -1301,8 +1352,8 @@ const Labs = (function () {
           answered = chosen;
           wasRight = chosen === q.a;
           record(q, wasRight);
-          if (wasRight) { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
           paint();
+          celebrate(wasRight);
         }));
 
         const input = host.querySelector('[data-ex-input]');
@@ -1316,8 +1367,8 @@ const Labs = (function () {
           wasRight = markShort(q, typed);
           answered = 'short';
           record(q, wasRight);
-          if (wasRight) { const r = check.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
           paint();
+          celebrate(wasRight);
         });
         const next = host.querySelector('[data-ex="next"]');
         if (next) next.addEventListener('click', () => {
@@ -1334,7 +1385,15 @@ const Labs = (function () {
       paint();
     }
 
-    return { mount, BANK };
+    function stats() {
+      const st = load();
+      return { seen: st.seen || 0, right: st.right || 0, wrong: (st.wrong || []).length, boxes: Object.keys(st.boxes || {}).length };
+    }
+    function clear() {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+    }
+
+    return { mount, BANK, stats, clear };
   })();
 
 

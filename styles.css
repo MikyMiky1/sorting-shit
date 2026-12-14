@@ -2265,3 +2265,185 @@ html.theme-swap::after {
   .viz-custom-input[aria-invalid="true"] { animation: none; }
   .burst { display: none; }
 }
+
+/* ---------- motion: a skeleton that resolves into the real content ----------
+   Only used where the wait is measured and real: CPython starting, and a
+   test run long enough to notice. The bars sweep once per second, and the
+   thing that replaces them settles in from a few pixels below. */
+.skel {
+  display: grid; gap: 9px; padding: 14px;
+  border: 3px solid var(--line); border-left: 6px solid var(--cyan);
+  border-radius: 8px; background: var(--surface-2);
+}
+.skel-label {
+  font: 800 10.5px/1 var(--font-mono); letter-spacing: .13em; text-transform: uppercase;
+  color: var(--fg-3);
+}
+.skel-row {
+  display: block; height: 11px; border-radius: 3px;
+  background-image: linear-gradient(90deg, var(--surface-3) 0%, color-mix(in srgb, var(--fg-3) 30%, var(--surface-3)) 42%, var(--surface-3) 84%);
+  background-size: 240% 100%;
+  animation: skel-sweep 1.15s linear infinite;
+}
+@keyframes skel-sweep {
+  from { background-position: 140% 0; }
+  to { background-position: -140% 0; }
+}
+.resolve { animation: resolve-in .34s cubic-bezier(.22,.61,.36,1) backwards; }
+@keyframes resolve-in {
+  from { opacity: 0; transform: translateY(7px); }
+}
+
+/* ---------- motion: a page arrives in reading order ----------
+   Delays are set inline, one step per block, and the animation leaves no
+   transform behind when it ends, so the hover lift still works. */
+.flow { animation: flow-in .36s cubic-bezier(.22,.61,.36,1) backwards; }
+@keyframes flow-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* ---------- motion: elastic at the ends of a panel that scrolls ----------
+   The panel keeps its scroll position; the content inside it moves, damped,
+   and springs back. Vertical only, so nothing can push the page sideways. */
+.rail-inner, .gp-steps { will-change: transform; }
+
+/* ---------- motion: hold to confirm ----------
+   The ring is the progress of the hold, drawn around the button. It fills
+   from the top clockwise for about a second, and only then does the action
+   run. A tap, a click or letting go early does nothing at all. */
+.btn.hold {
+  position: relative; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation; padding-right: 12px;
+}
+.btn.hold::before {
+  content: ""; position: absolute; inset: -6px; border-radius: 12px; pointer-events: none;
+  background: conic-gradient(from -90deg, var(--red) calc(var(--hold, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  opacity: 0; transition: opacity .12s linear;
+}
+.btn.hold.holding::before, .btn.hold.held::before { opacity: 1; }
+.btn.hold.holding { background: color-mix(in srgb, var(--red) 14%, var(--surface)); border-color: var(--red); }
+.btn.hold.held { background: var(--red); color: #fff; border-color: #000; }
+.btn.hold:disabled::before { display: none; }
+
+/* ---------- empty states ----------
+   A drawn mark, one line that says what is empty, and the way out of it. */
+.rail-empty {
+  display: grid; gap: 9px; justify-items: start;
+  margin: 10px 0; padding: 14px 12px;
+  border: 2px dashed var(--line); border-radius: 8px; background: var(--surface);
+  font-size: 13px; color: var(--fg-3);
+}
+.rail-empty svg { width: 20px; height: 20px; color: var(--fg-3); }
+.rail-empty p { margin: 0; line-height: 1.45; }
+.rail-empty b { color: var(--fg); font-weight: 800; }
+
+/* ---------- your data ---------- */
+.data-panel {
+  display: grid; gap: 12px; padding: var(--sp-4);
+  border: 3px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-2);
+}
+.data-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.data-stats span {
+  font: 600 12px/1 var(--font-mono); padding: 6px 10px;
+  border: 2px solid var(--line); border-radius: 6px;
+  background: var(--surface-2); color: var(--fg-2);
+}
+.data-stats b { color: var(--fg); font-weight: 800; }
+.data-note { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--fg-3); }
+.data-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- graph lab: the step log ----------
+   Every step of the run, scrollable on its own, current one marked. */
+.gp-logpanel {
+  max-height: 190px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 10px 0 0; padding: 6px;
+  border: 2px solid var(--line); border-radius: 8px; background: var(--ink-0);
+  scrollbar-width: thin;
+}
+.gp-logpanel::-webkit-scrollbar { width: 6px; }
+.gp-logpanel::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 99px; }
+.gp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.gp-steps li {
+  display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: baseline;
+  padding: 5px 8px; border-radius: 5px; cursor: pointer;
+  font: 500 12px/1.4 var(--font-mono); color: var(--fg-3);
+}
+.gp-steps li b { font-weight: 800; color: var(--fg-3); text-align: right; }
+.gp-steps li.past { color: var(--fg-2); }
+.gp-steps li.on {
+  background: color-mix(in srgb, var(--magenta) 20%, var(--surface));
+  color: var(--fg); box-shadow: inset 3px 0 0 var(--magenta);
+}
+.gp-steps li:hover { background: var(--surface-2); color: var(--fg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .skel-row { animation: none; }
+  .flow, .resolve { animation: none; }
+  .btn.hold::before { transition: none; }
+  .btn.hold.held { background: var(--red); }
+}
+
+/* ---------- motion: the reward on a right answer ----------
+   The question block reacts, the panel's hard shadow flashes green, and the
+   burst gains a layer per level. Everything here is over in under half a
+   second, so the hundredth right answer is as quick as the first. */
+.ex-q.win { border-radius: var(--r-sm); animation: ex-win var(--win-dur, .42s) cubic-bezier(.22,.61,.36,1); }
+.ex-q.win-0 { --win-dur: .40s; --win-scale: 1.008; --win-tint: 10%; }
+.ex-q.win-1 { --win-dur: .44s; --win-scale: 1.013; --win-tint: 15%; }
+.ex-q.win-2 { --win-dur: .48s; --win-scale: 1.018; --win-tint: 20%; }
+.ex-q.win-3 { --win-dur: .52s; --win-scale: 1.023; --win-tint: 26%; }
+@keyframes ex-win {
+  0% { transform: scale(1); }
+  26% { transform: scale(var(--win-scale, 1.01)); background-color: color-mix(in srgb, var(--green) var(--win-tint, 12%), transparent); }
+  100% { transform: scale(1); background-color: transparent; }
+}
+.ex-q.win-perfect {
+  outline: 3px solid var(--yellow); outline-offset: 5px; border-radius: var(--r-sm);
+  background-color: color-mix(in srgb, var(--yellow) 14%, transparent);
+}
+.panel.win-flash { animation: panel-win .46s cubic-bezier(.22,.61,.36,1); }
+@keyframes panel-win {
+  0%, 100% { box-shadow: var(--shadow-2); }
+  30% { box-shadow: 6px 6px 0 var(--green); }
+}
+.panel.win-perfect { outline: 4px solid var(--yellow); outline-offset: 6px; }
+
+/* a wrong answer: the block settles a hair, nothing else */
+.ex-q.deflate { animation: ex-deflate .26s ease-out; }
+@keyframes ex-deflate {
+  0% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(.993); opacity: .86; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* the counters that just changed get their own small motion */
+.ex-stats b { color: var(--fg-2); font-weight: 800; }
+.ex-stats b.tick { display: inline-block; animation: stat-tick .32s cubic-bezier(.34,1.56,.64,1); }
+@keyframes stat-tick {
+  0% { transform: translateY(2px); color: var(--green); }
+  55% { transform: translateY(-3px); color: var(--green); }
+  100% { transform: translateY(0); color: var(--fg); }
+}
+
+/* the ring that opens under a burst */
+.burst-ring {
+  position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  border: 3px solid var(--magenta); border-radius: 999px;
+  animation: burst-ring .52s cubic-bezier(.22,.61,.36,1) forwards;
+}
+@keyframes burst-ring {
+  from { transform: scale(.35); opacity: .9; }
+  to { transform: scale(3.6); opacity: 0; }
+}
+
+/* the one sound switch in the top bar */
+.icon-btn.muted { color: var(--fg-3); opacity: .75; }
+#soundBtn[aria-pressed="true"] { color: var(--yellow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-q.win, .panel.win-flash, .ex-q.deflate, .ex-stats b.tick, .burst-ring { animation: none; }
+  .ex-q.win-perfect { outline-width: 3px; }
+}

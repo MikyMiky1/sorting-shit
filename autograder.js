@@ -307,6 +307,8 @@ AutoGrade.UI = (function () {
     let busy = false;
     let report = null;
     let pyState = 'idle';   // idle | loading | ready | failed
+    let skelOn = false;     // a run is slow enough to be worth a skeleton
+    let skelTimer = null;
     const LIMIT = 2000;
 
     const key = (p, l) => p.id + ':' + l;
@@ -338,16 +340,17 @@ AutoGrade.UI = (function () {
         '</div>' +
         '<div class="ag-brief"><h3>' + esc(problem.title) + '</h3><p>' + esc(problem.brief) + '</p>' +
           '<p class="ag-lang-note">' + (AutoGrade.LANGS.find(l => l.id === lang) || {}).note + '</p></div>' +
-        (lang === 'py' && pyState === 'loading' ? '<p class="ag-loading" role="status">Loading real CPython. Measured: about 6 seconds on a 10 Mbps connection, about 13 seconds on 4 Mbps. It is cached after the first time, so this only happens once.</p>' : '') +
+        (lang === 'py' && pyState === 'loading' ? '<p class="ag-loading" role="status">Loading real CPython. Measured: about 6 seconds on a 10 Mbps connection, about 13 seconds on 4 Mbps. It is cached after the first time, so this only happens once.</p>' +
+          (typeof Motion !== 'undefined' ? Motion.skeleton('Starting the interpreter', 4) : '') : '') +
         (lang === 'py' && pyState === 'failed' ? '<p class="ag-loading" role="status">CPython did not load. Check the connection and pick Python again.</p>' : '') +
         (lang === 'cpp' ? '<p class="ag-cppnote">This runs a C++ subset: declarations, arrays, structs, functions, loops, cin and cout. It refuses templates, the STL, classes and pointers with a named reason rather than guessing. The JavaScript and Python versions of this problem are always available if you need the full language.</p>' : '') +
         '<textarea class="ag-editor" data-editor spellcheck="false" aria-label="Your code">' + esc(starter) + '</textarea>' +
         '<div class="ag-actions">' +
           '<button class="btn sm primary" data-run' + (busy ? ' disabled' : '') + '>' + (busy ? 'Running' : 'Run the tests') + '</button>' +
-          '<button class="btn sm" data-reset>Reset the starter</button>' +
+          '<button class="btn sm hold" type="button" data-reset>Hold to reset the starter</button>' +
           '<span class="ag-limit">2 s limit per run</span>' +
         '</div>' +
-        (report ? reportHTML(report) : '');
+        (report ? reportHTML(report) : (skelOn && typeof Motion !== 'undefined' ? Motion.skeleton('Running the tests', 3) : ''));
 
       host.querySelectorAll('[data-prob]').forEach(b => b.addEventListener('click', () => {
         problem = AutoGrade.PROBLEMS.find(p => p.id === b.dataset.prob);
@@ -358,11 +361,25 @@ AutoGrade.UI = (function () {
       const ed = host.querySelector('[data-editor]');
       ed.addEventListener('input', () => { code[key(problem, lang)] = ed.value; });
       host.querySelector('[data-run]').addEventListener('click', () => submit(ed.value));
-      host.querySelector('[data-reset]').addEventListener('click', () => {
-        code[key(problem, lang)] = null;
-        report = null;
-        paint();
-      });
+      const resetBtn = host.querySelector('[data-reset]');
+      if (resetBtn) {
+        if (typeof Motion !== 'undefined') {
+          // his own edits are the only copy of that code, so it takes a hold
+          Motion.hold(resetBtn, {
+            onConfirm: () => {
+              code[key(problem, lang)] = null;
+              report = null;
+              paint();
+            },
+          });
+        } else {
+          resetBtn.addEventListener('click', () => {
+            code[key(problem, lang)] = null;
+            report = null;
+            paint();
+          });
+        }
+      }
     }
 
     function reportHTML(r) {
@@ -375,7 +392,7 @@ AutoGrade.UI = (function () {
       const approachLine = r.approach.found
         ? '<b class="good">fits</b> ' + esc(r.approach.name) + ' is in your code'
         : '<b class="warn">not seen</b> the tests ' + (r.allPass ? 'pass' : 'do not all pass') + ', but I could not find ' + esc(r.approach.name) + ' in your code';
-      return '<div class="ag-report">' +
+      return '<div class="ag-report resolve">' +
         '<div class="ag-line"><span class="ag-k">right answers</span><span class="ag-v">' + (r.allPass ? '<b class="good">' + okCases + ' of ' + r.cases.length + ' cases pass</b>' : '<b class="bad">' + okCases + ' of ' + r.cases.length + ' cases pass</b>') + '</span></div>' +
         '<div class="ag-line"><span class="ag-k">time budget</span><span class="ag-v">' + budgetLine + '</span></div>' +
         '<div class="ag-line"><span class="ag-k">approach</span><span class="ag-v">' + approachLine + '</span></div>' +
@@ -390,7 +407,11 @@ AutoGrade.UI = (function () {
       if (busy) return;
       busy = true;
       report = null;
+      skelOn = false;
       paint();
+      // only a wait long enough to notice gets a skeleton, so a fast run never flickers
+      clearTimeout(skelTimer);
+      skelTimer = setTimeout(() => { if (busy) { skelOn = true; paint(); } }, 140);
       const cases = [];
       for (const c of problem.cases) {
         const res = await AutoGrade.run(lang, src, c.input, LIMIT);
@@ -413,8 +434,11 @@ AutoGrade.UI = (function () {
         error: big.error && !big.timeout && !big.refused ? big.error : (cases.find(c => c.detail && c.detail.startsWith('error: ')) ? cases.find(c => c.detail && c.detail.startsWith('error: ')).detail.replace('error: ', '') : null),
       };
       if (big.refused) report.refusal = big.error;
+      clearTimeout(skelTimer);
+      skelOn = false;
       busy = false;
       paint();
+      if (typeof Sound !== 'undefined') Sound.play('verdict', { ok: !!(report.allPass && report.big.ok && report.approach.found) });
       if (report.allPass && report.big.ok && report.approach.found && typeof burst === 'function') {
         const btn = host.querySelector('[data-run]');
         const r = btn ? btn.getBoundingClientRect() : { left: window.innerWidth / 2, top: 200, width: 0, height: 0 };

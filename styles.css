@@ -1711,9 +1711,10 @@ body.has-hero .page-wave { display: none; }
   color: #fff;
   text-shadow:
     0 0 1px rgba(255, 255, 255, .9),
-    0 0 5px rgba(255, 45, 149, .55),
-    0 0 11px rgba(42, 224, 255, .45),
-    0 0 20px rgba(42, 224, 255, .18);
+    0 0 6px rgba(255, 45, 149, .70),
+    0 0 13px rgba(255, 45, 149, .38),
+    0 0 22px rgba(42, 224, 255, .50),
+    0 0 34px rgba(42, 224, 255, .20);
 }
 @keyframes brand-breathe {
   0%, 100% { filter: brightness(1); }

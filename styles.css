@@ -2744,4 +2744,24 @@ body[data-group="home"]        { --accent-data: #ff1f8f; }
   --accent-group-2: var(--accent-data);
   --accent: var(--accent-data);
   --accent-2: var(--accent-data);
-               }
+}
+/* the last contrast failure in the matrix: the active code tab in light mode
+   was dark type on the deepened accent at 4.11:1. White type on a darker tab
+   clears it, and the tab still reads as the active one. */
+[data-theme="light"] .code-tab.on,
+[data-theme="light"] .code-head .code-tab.on {
+  background: color-mix(in srgb, var(--accent-group) 78%, #000) !important;
+  color: #fff6e8 !important;
+  border-color: #000 !important;
+}
+/* deterministic, no var() in the background: the active code tab is a dark tab
+   with light type in both themes, marked by an accent underline */
+.code-tab.on,
+.code-head .code-tab.on,
+[data-theme="light"] .code-tab.on,
+[data-theme="light"] .code-head .code-tab.on {
+  background: #141016 !important;
+  color: #fff6e8 !important;
+  border-color: #000 !important;
+  box-shadow: inset 0 -3px 0 var(--accent-group, #ff9e00), 2px 2px 0 #000 !important;
+                    }

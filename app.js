@@ -104,7 +104,7 @@ function renderNav(filter) {
   const totalTopics = TOPICS.filter(t => t.id !== 'home').length;
   const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
   const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
-  const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#6366f1"><span class="dot" style="--c:#6366f1"></span>Overview</a></div>`;
+  const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#4f46e5;--c-on:#FFF6E8"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));

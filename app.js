@@ -34,6 +34,8 @@ const ICON = {
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>',
   warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17h.01"/></svg>',
   tip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11z"/></svg>',
+  soundOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  soundOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
 };
 
 /* ---------- theme ---------- */
@@ -120,13 +122,19 @@ function renderNav(filter) {
       </a>`).join('')}</div>`;
   }).join('');
 
-  const empty = (!groups && q) ? '<div class="rail-empty">No topic matches that.</div>' : '';
-  rail.innerHTML = `
-    <div class="rail-search">
+  const empty = (!groups && q) ? `<div class="rail-empty">
       ${ICON.search}
-      <input id="railFilter" type="search" placeholder="Filter topics" aria-label="Filter topics" value="${q ? esc(q) : ''}">
-    </div>
-    ${progress}${homeLink}${groups}${exploreLink}${empty}`;
+      <p>Nothing in the course matches <b>${esc(q)}</b>.</p>
+      <button class="btn sm" type="button" data-clear-filter>Clear the filter</button>
+    </div>` : '';
+  rail.innerHTML = `
+    <div class="rail-inner">
+      <div class="rail-search">
+        ${ICON.search}
+        <input id="railFilter" type="search" placeholder="Filter topics" aria-label="Filter topics" value="${q ? esc(q) : ''}">
+      </div>
+      ${progress}${homeLink}${groups}${exploreLink}${empty}
+    </div>`;
 
   const input = $('#railFilter');
   if (input) {
@@ -137,6 +145,13 @@ function renderNav(filter) {
       if (again) { again.focus(); again.setSelectionRange(v.length, v.length); }
     });
   }
+  const clearFilter = $('#rail [data-clear-filter]');
+  if (clearFilter) clearFilter.addEventListener('click', () => {
+    renderNav('');
+    const again = $('#railFilter');
+    if (again) again.focus();
+  });
+  if (typeof Motion !== 'undefined') Motion.elastic(rail);
 }
 
 /* ---------- view builders ---------- */
@@ -274,7 +289,6 @@ function vizBlock(topic) {
       <div class="panel-title">Step through it</div>
       <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
         <button class="btn sm" type="button" data-viz3d aria-pressed="false" title="Fly through this structure in 3D">3D</button>
-        <button class="btn sm sound-btn${Sound.isOn() ? ' primary' : ''}" type="button" data-sound aria-pressed="${Sound.isOn() ? 'true' : 'false'}" title="Beep on comparisons and swaps">${Sound.isOn() ? 'sound on' : 'sound off'}</button>
         <label class="speed">speed
           <input type="range" min="180" max="1200" step="60" value="700" data-speed>
         </label>
@@ -352,7 +366,7 @@ function mountVizs(root) {
       panel._lastFrame = fr;
       if (s3dOn && s3d) s3d.update(sceneFor(fr), fr.cap);
       const info = Viz.stepInfo(fr, prev);
-      if (Sound.isOn()) { if (info.op === 'swap') Sound.swap(); else if (info.op === 'compare') Sound.compare(); }
+      if (Sound.audible()) { if (info.op === 'swap') Sound.play('swap'); else if (info.op === 'compare') Sound.play('compare'); }
       if (opEl) opEl.textContent = info.op;
       if (countEl) countEl.textContent = 'step ' + (i + 1) + ' / ' + total;
       if (varsEl) varsEl.textContent = info.vars;
@@ -380,6 +394,14 @@ function mountVizs(root) {
     build(startViz, (panel.dataset.jump ? Number(panel.dataset.jump) : 0));
 
     if (scrub) scrub.addEventListener('input', e => panel._player.goto(Number(e.target.value)));
+    ['next', 'prev', 'play', 'reset'].forEach(k => {
+      const b = $('[data-v="' + k + '"]', panel);
+      if (!b) return;
+      b.addEventListener('click', () => {
+        if (typeof Sound === 'undefined') return;
+        Sound.play(k === 'prev' || k === 'reset' ? 'back' : 'step');
+      });
+    });
     const whyBtn = $('[data-why]', panel);
     const whyText = $('[data-why-text]', panel);
     if (whyBtn && whyText) whyBtn.addEventListener('click', () => {
@@ -389,13 +411,6 @@ function mountVizs(root) {
       whyText.hidden = false;
       whyText.textContent = Viz.explain(viz.algo, fr, prev);
       whyBtn.textContent = 'Why this step?';
-    });
-    const soundBtn = $('[data-sound]', panel);
-    if (soundBtn) soundBtn.addEventListener('click', () => {
-      const on = Sound.toggle();
-      soundBtn.textContent = on ? 'sound on' : 'sound off';
-      soundBtn.classList.toggle('primary', on);
-      soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const shareBtn = $('[data-share]', panel);
     if (shareBtn) shareBtn.addEventListener('click', async () => {
@@ -861,74 +876,98 @@ function homeHTML() {
       <button class="btn" data-export="install">Install as an app</button>
       <p class="takeaway-note">The offline file is a single HTML page with the CSS and the code inside it, so it opens with no network and no server. Installing adds DataLab to your home screen and caches it for offline use.</p>
     </div>
+
+    <div class="section-label">Your data</div>
+    ${dataPanelHTML()}
   </div>`;
+}
+
+/* ---------- your data ----------
+   Two things this site remembers about you, both in this browser only, and
+   both behind a press and hold because neither can be undone. */
+function dataPanelHTML() {
+  const done = getDone().length;
+  const total = TOPICS.filter(t => t.id !== 'home').length;
+  const exam = (typeof Labs !== 'undefined' && Labs.Exam && Labs.Exam.stats) ? Labs.Exam.stats() : { seen: 0, right: 0, wrong: 0 };
+  const examLine = exam.seen
+    ? `<span><b>${exam.seen}</b> exam answers · <b>${exam.right}</b> right · <b>${exam.wrong}</b> still wrong</span>`
+    : '<span>no exam answers yet</span>';
+  return `
+  <div class="data-panel" id="dataPanel">
+    <div class="data-stats">
+      <span><b>${done}</b> of ${total} topics marked studied</span>
+      ${examLine}
+    </div>
+    <p class="data-note">Both of these are stored in this browser and nowhere else. Each button needs a press and hold: a stray tap should not be able to throw away a term of revision.</p>
+    <div class="data-actions">
+      <button class="btn hold" type="button" data-hold="progress"${done ? '' : ' disabled'}>${done ? 'Hold to reset progress' : 'No progress saved yet'}</button>
+      <button class="btn hold" type="button" data-hold="exam"${exam.seen ? '' : ' disabled'}>${exam.seen ? 'Hold to clear exam history' : 'No exam history yet'}</button>
+    </div>
+  </div>`;
+}
+
+function wireData() {
+  const panel = $('#dataPanel');
+  if (!panel || typeof Motion === 'undefined') return;
+  const refresh = () => {
+    const holder = $('#dataPanel');
+    if (!holder) return;
+    holder.outerHTML = dataPanelHTML();
+    wireData();
+    const f = $('#railFilter');
+    renderNav(f ? f.value : '');
+  };
+  $$('[data-hold]', panel).forEach(btn => {
+    Motion.hold(btn, {
+      onConfirm: () => {
+        if (btn.dataset.hold === 'progress') setDone([]);
+        if (btn.dataset.hold === 'exam' && typeof Labs !== 'undefined' && Labs.Exam && Labs.Exam.clear) Labs.Exam.clear();
+        refresh();
+      },
+    });
+  });
 }
 
 /* ---------- sound ---------- */
 /* Comparison and swap beeps. Off until asked for, remembered in this browser. */
 /* A short burst of the site's own colours, for the moment something is right.
    Plain DOM and CSS, no canvas, and nothing at all when motion is reduced. */
-function burst(x, y) {
+function burst(x, y, level) {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lv = Math.max(0, Math.min(3, level || 0));
+  const cx = x == null ? window.innerWidth / 2 : x;
+  const cy = y == null ? window.innerHeight / 2 : y;
   const colours = ['#ff2d95', '#ffd83d', '#2ae0ff', '#ff7a1a', '#3ddc84'];
-  const host = document.createElement('div');
-  host.className = 'burst';
-  host.setAttribute('aria-hidden', 'true');
-  host.style.left = (x || window.innerWidth / 2) + 'px';
-  host.style.top = (y || window.innerHeight / 2) + 'px';
-  for (let i = 0; i < 10; i++) {
-    const bit = document.createElement('i');
-    const a = (i / 10) * Math.PI * 2;
-    bit.style.setProperty('--dx', Math.cos(a) * (26 + (i % 3) * 10) + 'px');
-    bit.style.setProperty('--dy', Math.sin(a) * (26 + (i % 3) * 10) + 'px');
-    bit.style.background = colours[i % colours.length];
-    bit.style.animationDelay = (i % 4) * 12 + 'ms';
-    host.appendChild(bit);
+  // one layer per level, each wider and later than the one before it, so a
+  // long run of right answers reads as a bigger event without getting longer
+  const waves = 1 + lv;
+  for (let w = 0; w < waves; w++) {
+    const host = document.createElement('div');
+    host.className = 'burst';
+    host.setAttribute('aria-hidden', 'true');
+    host.style.left = cx + 'px';
+    host.style.top = cy + 'px';
+    const count = 8 + w * 3;
+    const spread = 26 + w * 15;
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement('i');
+      const a = (i / count) * Math.PI * 2 + w * 0.42;
+      bit.style.setProperty('--dx', (Math.cos(a) * (spread + (i % 3) * 9)).toFixed(1) + 'px');
+      bit.style.setProperty('--dy', (Math.sin(a) * (spread + (i % 3) * 9)).toFixed(1) + 'px');
+      bit.style.background = colours[(i + w) % colours.length];
+      bit.style.animationDelay = (w * 70 + (i % 4) * 10) + 'ms';
+      bit.style.width = bit.style.height = (w ? 9 : 8) + 'px';
+      host.appendChild(bit);
+    }
+    if (w === 0) {
+      const ring = document.createElement('span');
+      ring.className = 'burst-ring';
+      host.appendChild(ring);
+    }
+    document.body.appendChild(host);
+    setTimeout(() => host.remove(), 900 + w * 90);
   }
-  document.body.appendChild(host);
-  setTimeout(() => host.remove(), 760);
 }
-
-const Sound = (function () {
-  const KEY = 'datalab-sound';
-  let ctx = null, on = false;
-  try { on = localStorage.getItem(KEY) === 'on'; } catch (e) {}
-  function ensure() {
-    if (ctx) return ctx;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-    return ctx;
-  }
-  function blip(freq, dur, gain) {
-    if (!on) return;
-    const c = ensure();
-    if (!c) return;
-    if (c.state === 'suspended') c.resume();
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle';
-    o.frequency.value = freq;
-    g.gain.value = 0;
-    o.connect(g); g.connect(c.destination);
-    const t = c.currentTime;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain || 0.05, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.start(t); o.stop(t + dur + 0.02);
-  }
-  function toggle() {
-    on = !on;
-    try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
-    if (on) blip(660, 0.08, 0.05);
-    return on;
-  }
-  return {
-    isOn: () => on,
-    toggle,
-    compare: () => blip(440, 0.06, 0.04),
-    swap: () => blip(700, 0.09, 0.05),
-  };
-})();
 
 /* ---------- router ---------- */
 let current = 'home';
@@ -968,6 +1007,8 @@ function route() {
   }
   mountVizs(main);
   wire(main);
+  wireData();
+  if (typeof Motion !== 'undefined') Motion.flow(main);
   if (view === '3d' && typeof ThreeD !== 'undefined') ThreeD.mount($('#threeHost', main));
   if (lab && typeof Labs !== 'undefined') lab.mount($('#labHost', main));
 
@@ -977,6 +1018,7 @@ function route() {
   });
 
   try { localStorage.setItem(LAST_KEY, view); } catch (e) {}
+  if (typeof Sound !== 'undefined' && Sound.touched()) Sound.play('nav');
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   const h1 = $('h1', main);
   if (h1) h1.focus({ preventScroll: true });
@@ -1264,10 +1306,10 @@ function startDrops() {
       if (!clip) { clip = new Audio(CLIP); clip.preload = 'auto'; clip.volume = 0.55; }
       return clip;
     };
-    credit.addEventListener('pointerenter', () => { if (Sound.isOn()) load(); }, { once: true });
-    credit.addEventListener('focus', () => { if (Sound.isOn()) load(); }, { once: true });
+    credit.addEventListener('pointerenter', () => { if (Sound.audible()) load(); }, { once: true });
+    credit.addEventListener('focus', () => { if (Sound.audible()) load(); }, { once: true });
     credit.addEventListener('click', () => {
-      if (!Sound.isOn()) return;
+      if (!Sound.audible()) return;
       try {
         const a = load();
         a.currentTime = 0;
@@ -1423,10 +1465,34 @@ function boot() {
      the type switch on a quick ease-in-out, so the page changes colour without
      everything arriving at once. Falls back to an instant swap when the browser
      prefers reduced motion. */
+  /* One switch for every sound on the site. It shows the switch, not the
+     system setting: when the system asks for reduced motion the site is silent
+     anyway, and the icon says so. */
+  const soundBtn = $('#soundBtn');
+  const applySound = () => {
+    if (!soundBtn || typeof Sound === 'undefined') return;
+    const on = Sound.isOn();
+    const silent = Sound.reduced();
+    soundBtn.innerHTML = on && !silent ? ICON.soundOn : ICON.soundOff;
+    soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    soundBtn.setAttribute('aria-label', silent ? 'Sound is off: your system asks for reduced motion' : (on ? 'Sound on' : 'Sound off'));
+    soundBtn.title = silent ? 'Sound is off while your system asks for reduced motion' : (on ? 'Sound on' : 'Sound off');
+    soundBtn.classList.toggle('muted', !on || silent);
+  };
+  if (soundBtn) soundBtn.addEventListener('click', () => { Sound.toggle(); applySound(); });
+  applySound();
+  // the system setting can change while the page is open
+  if (window.matchMedia) {
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mqReduce.addEventListener) mqReduce.addEventListener('change', applySound);
+    else if (mqReduce.addListener) mqReduce.addListener(applySound);
+  }
+
   $('#themeBtn').addEventListener('click', () => {
     const root = document.documentElement;
     const now = root.getAttribute('data-theme');
     const next = now === 'light' ? 'dark' : 'light';
+    if (typeof Sound !== 'undefined') Sound.play('theme');
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) { applyTheme(next); return; }
     root.classList.add('theme-swap');

@@ -126,7 +126,7 @@ function renderNav(filter) {
       ${ICON.search}
       <input id="railFilter" type="search" placeholder="Filter topics" aria-label="Filter topics" value="${q ? esc(q) : ''}">
     </div>
-    ${progress}${homeLink}${exploreLink}${groups}${empty}`;
+    ${progress}${homeLink}${groups}${exploreLink}${empty}`;
 
   const input = $('#railFilter');
   if (input) {
@@ -142,6 +142,124 @@ function renderNav(filter) {
 /* ---------- view builders ---------- */
 function groupOf(topic) { return GROUPS.find(g => g.id === topic.group) || GROUPS[0]; }
 
+
+/* ---------- what each visualiser costs ----------
+   Two numbers on every one of them: the cost of the work being animated,
+   and the cost of the search that comes after it. A search that needs sorted
+   data is only O(log n) once somebody has paid O(n log n) to sort it, and the
+   panel says so instead of leaving the two claims side by side and unexplained. */
+const COST_LINES = {
+  arrayOps: {
+    work: 'Index access is O(1). Insert or delete in the middle is O(n), because every element after the gap moves one slot.',
+    search: 'Searching an unsorted array is O(n). Sort it once for O(n log n) and every binary search after that is O(log n).',
+  },
+  linearSearch: {
+    work: 'This search: O(n) comparisons in the worst case, O(1) extra space, no sorted data needed.',
+    search: 'This is the search itself. n comparisons worst case, 1 best, and n/2 on average when the value is there.',
+  },
+  binarySearch: {
+    work: 'This search: O(log n) comparisons, O(1) space, and it only works on data that is already sorted.',
+    search: 'The log n is not free: sorting first costs O(n log n). One search after a sort is O(n log n) overall; a thousand searches on the same sorted array still pay the sort once and then log n each.',
+  },
+  bubble: {
+    work: 'This sort: O(n squared) comparisons in the worst case, O(n) on already sorted data, O(1) extra space, stable.',
+    search: 'Afterwards: binary search on the sorted result is O(log n), and the sort that enabled it cost O(n log n) or worse.',
+  },
+  selection: {
+    work: 'This sort: O(n squared) comparisons in every case, including sorted input, O(1) extra space, not stable.',
+    search: 'Afterwards: binary search on the sorted result is O(log n); the sort cost O(n squared).',
+  },
+  insertion: {
+    work: 'This sort: O(n squared) worst case, O(n) on nearly sorted data, O(1) extra space, stable.',
+    search: 'Afterwards: binary search on the sorted result is O(log n); the sort cost up to O(n squared).',
+  },
+  merge: {
+    work: 'This sort: O(n log n) in every case, and O(n) extra space for the merge buffer.',
+    search: 'Afterwards: binary search on the sorted result is O(log n), on top of the O(n log n) the sort already paid.',
+  },
+  quick: {
+    work: 'This sort: O(n log n) average, O(n squared) worst case, O(log n) stack space.',
+    search: 'Afterwards: binary search on the sorted result is O(log n).',
+  },
+  listOps: {
+    work: 'Insert at the head is O(1). Search, or access by position, is O(n) because you have to walk the chain.',
+    search: 'A linked list has no random access, so binary search is impossible: even a sorted linked list costs O(n) to search.',
+  },
+  doublyOps: {
+    work: 'Insert or delete next to a node you already hold is O(1). Reaching that node is the O(n) part.',
+    search: 'Same as any linked list: O(n) to search, because you cannot jump to the middle.',
+  },
+  stackOps: {
+    work: 'Push, pop and peek are O(1): the top is the only end you touch.',
+    search: 'Finding a value in a stack is O(n) and destroys the stack. O(1) here is for the top, not for a search.',
+  },
+  queueOps: {
+    work: 'Enqueue and dequeue are O(1) with a ring buffer or a head and tail pointer.',
+    search: 'Finding a value in a queue is O(n). O(1) here is for the two ends, not for a search.',
+  },
+  hashOps: {
+    work: 'Insert and lookup are O(1) average, O(n) worst when every key lands in one bucket, and resizing rehashes every key.',
+    search: 'Lookup is O(1) average, which beats binary search at O(log n), but only for exact keys: a hash table cannot answer a range query or give you sorted order.',
+  },
+  bstInsert: {
+    work: 'Insert is O(log n) while the tree stays balanced, and O(n) when the values arrive in sorted order.',
+    search: 'Search on the same tree is O(log n) when balanced and O(n) when it has degenerated into a chain, which is the whole reason AVL trees exist.',
+  },
+  'graph-lab': {
+    work: 'BFS and DFS are O(V + E) with an adjacency list. Dijkstra is O((V + E) log V) with a priority queue. Kruskal is O(E log E), dominated by sorting the edges.',
+    search: 'There is no search key here: the cost is reaching every vertex once and looking at every edge once.',
+  },
+  'memory-lab': {
+    work: 'Reading a field is O(1): the offset is a constant the compiler worked out. The layout only changes how many cache lines you touch.',
+    search: 'Walking a linked structure in heap order is O(n) pointer hops, because the next node can be anywhere in memory.',
+  },
+  'race-lab': {
+    work: 'Both sorts run on the same clock and the same data, with real comparison and swap counters.',
+    search: 'After the race, searching the sorted result is O(log n) for both of them: the race is about which one gets you there first.',
+  },
+  'bigo-lab': {
+    work: 'These are real measurements, not claims: the same sorts, timed at seven sizes.',
+    search: 'The curve tells you what a search after the sort will cost: O(n log n) sorting keeps binary search at O(log n); O(n squared) sorting usually costs more than the search it enables.',
+  },
+  'hash-lab': {
+    work: 'Insert and lookup are O(1) average. Past a load factor of 0.75 the chains grow, so it rehashes into the next prime size.',
+    search: 'Lookup stays O(1) average and degrades to O(n) worst when everything collides, which is exactly what the load factor gauge is warning you about.',
+  },
+  'break-lab': {
+    work: 'The counters are real. Sorted input takes quicksort to O(n squared) and leaves merge sort at O(n log n).',
+    search: 'The input order changes the sort cost, not the search: binary search on the result is O(log n) either way.',
+  },
+  'recursion-lab': {
+    work: 'fib without memoisation is O(2 to the n) time and O(n) stack space. Merge sort recursion is O(log n) deep.',
+    search: 'Recursion depth is the search cost here: a balanced tree recurses log n deep, a degenerate one n deep.',
+  },
+  'avl-lab': {
+    work: 'Insert and search are O(log n), held there by rotations that cost O(1) each.',
+    search: 'Search is O(log n) guaranteed, not just on average: the balance factor keeps the height logarithmic on every insert order.',
+  },
+  'exam-lab': {
+    work: 'Every answer is checked against the same rules the visualisers use.',
+    search: 'The questions that ask for a complexity are checked against the table on the Every cost page.',
+  },
+  'grade-lab': {
+    work: 'Your sort is timed and compared with the reference output, then checked for order and duplicates.',
+    search: 'The grader reports time, not big-O: a run that takes ten times longer on twice the data is the O(n squared) signature.',
+  },
+  '3d': {
+    work: 'Search on this tree is O(log n) while it is balanced: one comparison per level, which is the depth you can count in the picture.',
+    search: 'Insert the same values in sorted order and the tree becomes a chain: search drops to O(n). The AVL page shows the fix.',
+  },
+};
+
+function costHTML(key) {
+  const c = COST_LINES[key];
+  if (!c) return '';
+  return `<div class="viz-cost">
+      <p><b>What this costs</b> ${c.work}</p>
+      <p><b>The search after it</b> ${c.search}</p>
+    </div>`;
+}
+
 function vizBlock(topic) {
   if (!topic.viz) return '';
   const frames = Viz.framesFor(topic.viz);
@@ -155,14 +273,17 @@ function vizBlock(topic) {
     <div class="panel-head">
       <div class="panel-title">Step through it</div>
       <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <button class="btn sm" type="button" data-viz3d aria-pressed="false" title="Fly through this structure in 3D">3D</button>
         <button class="btn sm sound-btn${Sound.isOn() ? ' primary' : ''}" type="button" data-sound aria-pressed="${Sound.isOn() ? 'true' : 'false'}" title="Beep on comparisons and swaps">${Sound.isOn() ? 'sound on' : 'sound off'}</button>
         <label class="speed">speed
           <input type="range" min="180" max="1200" step="60" value="700" data-speed>
         </label>
       </div>
     </div>
+    <div class="viz-3d" data-viz3d-host hidden></div>
     <div class="viz-stage" data-stage></div>
     <div class="stat-row" data-stats></div>
+    ${costHTML(algo)}
     <div class="viz-bar">
       <button class="btn sm" data-v="prev" aria-label="Previous step">${Viz.ICON.prev}</button>
       <button class="btn sm primary" data-v="play">${Viz.ICON.play}Play</button>
@@ -215,7 +336,21 @@ function mountVizs(root) {
     const varsEl = $('[data-vars]', panel), metricsEl = $('[data-metrics]', panel);
     const diffEl = $('[data-diff]', panel), scrub = $('[data-scrub]', panel);
 
+    let s3d = null, s3dOn = false;
+    function sceneFor(fr) {
+      const t = topic.viz.type;
+      if (t === 'bars') return ThreeD.Scenes.bars(fr);
+      if (t === 'list') return ThreeD.Scenes.list(fr);
+      if (t === 'stack') return ThreeD.Scenes.stack(fr);
+      if (t === 'queue') return ThreeD.Scenes.queue(fr);
+      if (t === 'hash') return ThreeD.Scenes.hash(fr);
+      if (t === 'tree') return ThreeD.Scenes.tree(fr);
+      return ThreeD.Scenes.cells(fr);
+    }
+
     const onStep = (i, fr, prev, total) => {
+      panel._lastFrame = fr;
+      if (s3dOn && s3d) s3d.update(sceneFor(fr), fr.cap);
       const info = Viz.stepInfo(fr, prev);
       if (Sound.isOn()) { if (info.op === 'swap') Sound.swap(); else if (info.op === 'compare') Sound.compare(); }
       if (opEl) opEl.textContent = info.op;
@@ -293,6 +428,30 @@ function mountVizs(root) {
         paintSlider();
         speed = 1300 - Number(e.target.value);
         if (panel._player) panel._player.setSpeed(speed);
+      });
+    }
+
+    /* ---------- the 3D mode ----------
+       The same frame the flat view is drawing, mapped into space by the
+       shared stage: bars become columns, a stack becomes a tower, a hash
+       table becomes buckets with chains hanging off them. Same camera
+       feel as the tree explorer, same HUD, same step data. */
+    const s3dHost = $('[data-viz3d-host]', panel);
+    const s3dBtn = $('[data-viz3d]', panel);
+    if (s3dBtn && s3dHost && typeof ThreeD !== 'undefined' && ThreeD.Stage) {
+      s3dBtn.addEventListener('click', () => {
+        s3dOn = !s3dOn;
+        s3dBtn.classList.toggle('primary', s3dOn);
+        s3dBtn.setAttribute('aria-pressed', s3dOn ? 'true' : 'false');
+        s3dHost.hidden = !s3dOn;
+        const flat = $('[data-stage]', panel);
+        if (flat) flat.hidden = s3dOn;
+        if (s3dOn) {
+          if (!s3d) s3d = ThreeD.Stage.mount(s3dHost, {});
+          const fr = panel._lastFrame;
+          if (fr) s3d.update(sceneFor(fr), fr.cap);
+          s3d.refit();
+        }
       });
     }
 
@@ -503,7 +662,7 @@ const LAB_PAGES = {
     label: 'Call stack',
     color: '#00C2FF',
     kicker: 'Explore · Recursion',
-    title: 'The stack <em>is</em> the recursion',
+    title: 'The stack is the <em>recursion</em>',
     lead: 'Every recursive call pushes a frame, and every return pops one. This is the actual stack the code built, frame by frame, with the arguments and the local result on each one.',
     chips: ['frames', 'push and pop', 'locals'],
     mount: host => Labs.Recursion.mount(host),
@@ -543,7 +702,7 @@ const LAB_PAGES = {
     label: 'Autograder',
     color: '#00C2FF',
     kicker: 'Explore · Autograder',
-    title: 'Run it against the tests',
+    title: 'Run it <em>against the tests</em>',
     lead: 'Write a sort in JavaScript, run it against eight fixed cases plus the awkward ones (empty, single, duplicates, negatives), and see which pass. Your code runs in a worker with a two second limit so a broken loop cannot freeze the page.',
     chips: ['JavaScript only', 'hidden cases', '2s limit'],
     mount: host => Labs.Grade.mount(host),
@@ -567,6 +726,7 @@ function labHTML(page) {
     <div class="panel lab-panel">
       <div class="panel-head"><div class="panel-title">${page.label}</div></div>
       <div id="labHost" class="lab-host"></div>
+      ${costHTML(page.id)}
     </div>
     <div class="blocks">${page.blocks.map(b => `<div class="block"><h3>${b.h}</h3><p>${b.p}</p></div>`).join('')}</div>
     <div class="pager">
@@ -594,10 +754,11 @@ function threeDHTML() {
 
     <div class="panel three-panel">
       <div class="panel-head">
-        <div class="panel-title">Fly the tree</div>
-        <div class="panel-sub">drag to orbit · scroll or pinch to zoom · W A S D or arrows to fly · [ ] to jump nodes</div>
+        <div class="panel-title">The tree, in 3D or flat</div>
+        <div class="panel-sub">switch between the 3D cone and a flat 2D tree · drag to orbit · scroll or pinch to zoom · W A S D or arrows to fly · [ ] to jump nodes</div>
       </div>
       <div id="threeHost" class="three-host"></div>
+      ${costHTML('3d')}
     </div>
 
     <div class="blocks">
@@ -886,7 +1047,7 @@ function closeDrawer() {
 function printSheet() { window.print(); }
 
 async function downloadSingleFile() {
-  const files = ['styles.css', 'data.js', 'viz.js', 'three3d.js', 'labs.js', 'app.js'];
+  const files = ['styles.css', 'data.js', 'viz.js', 'questions.js', 'three3d.js', 'labs.js', 'app.js'];
   const get = async url => (await fetch(url, { cache: 'no-store' })).text();
   let out = await get('index.html');
   for (const f of files) {
@@ -1068,7 +1229,18 @@ function startDrops() {
   window.addEventListener('resize', () => { sizeDrops(); paintWave(); });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // updateViaCache none: the browser must check sw.js against the network, not
+    // the HTTP cache, or a fixed build can sit behind an old worker for a day.
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    // A new worker taking over means the files on disk are newer than the ones
+    // this page loaded. Reload once, so nobody reads a stale stylesheet.
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.getRegistration().then(reg => { if (reg) reg.update().catch(() => {}); }).catch(() => {});
   }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__datalabInstall = e; });
   DROPS.last = 0;

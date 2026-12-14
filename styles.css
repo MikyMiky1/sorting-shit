@@ -100,11 +100,7 @@ html {
 body {
   margin: 0;
   background-color: var(--ink-0);
-  background-image:
-    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--magenta) 22%, transparent) 0 120px, transparent 121px),
-    radial-gradient(circle at 88% 2%, color-mix(in srgb, var(--yellow) 26%, transparent) 0 90px, transparent 91px),
-    radial-gradient(circle at 92% 78%, color-mix(in srgb, var(--cyan) 20%, transparent) 0 140px, transparent 141px),
-    radial-gradient(circle at 4% 92%, color-mix(in srgb, var(--orange) 20%, transparent) 0 110px, transparent 111px);
+  background-image: none;
   color: var(--fg);
   font-family: var(--font);
   font-size: 16px;
@@ -1434,3 +1430,82 @@ nav.rail a[aria-current="page"] { background: var(--c, var(--accent)); }
 /* --- active rail item: keep the section colour readable ----- */
 [data-theme="light"] nav.rail a[aria-current="page"],
 nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(--c, var(--accent)); }
+
+/* ============================================================
+   ROUND 3 · the ambient field stays out of the content
+   ============================================================ */
+
+/* the colour field is dim, blurred and strictly behind the page */
+.ambient {
+  opacity: .26;
+  filter: blur(46px) saturate(1.05);
+}
+[data-theme="light"] .ambient { opacity: .17; }
+
+/* every content surface is opaque, so nothing bleeds through */
+.panel, .block, .table-wrap, .code, .pager a, .tile, .callout, .viz-stage, .viz-bar, .stat, .chip, .study-row { background-color: var(--surface); }
+.panel { background-color: var(--surface); }
+.block { background-color: var(--surface); }
+.viz-stage { background-color: #0b0a0e; }
+[data-theme="light"] .viz-stage { background-color: #fffdf8; }
+
+
+/* --- the speed slider gets the same treatment as everything else --- */
+.speed input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 104px; height: 18px; background: transparent; cursor: pointer;
+}
+.speed input[type="range"]::-webkit-slider-runnable-track {
+  height: 12px; border: 2px solid var(--line); border-radius: 3px;
+  background:
+    linear-gradient(90deg, var(--accent) 0 var(--val, 55%), transparent var(--val, 55%)),
+    var(--surface);
+  box-shadow: 2px 2px 0 var(--line);
+}
+.speed input[type="range"]::-moz-range-track {
+  height: 12px; border: 2px solid var(--line); border-radius: 3px;
+  background: var(--surface); box-shadow: 2px 2px 0 var(--line);
+}
+.speed input[type="range"]::-moz-range-progress {
+  height: 12px; border-radius: 3px; background: var(--accent);
+}
+.speed input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 20px; margin-top: -6px;
+  border: 2px solid var(--line); border-radius: 3px;
+  background: var(--yellow); box-shadow: 2px 2px 0 var(--line);
+  transition: transform .12s var(--snap), background .12s linear;
+}
+.speed input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 20px; border: 2px solid var(--line); border-radius: 3px;
+  background: var(--yellow); box-shadow: 2px 2px 0 var(--line);
+}
+.speed input[type="range"]:hover::-webkit-slider-thumb { background: var(--cyan); transform: translateY(-1px); }
+.speed input[type="range"]:focus-visible::-webkit-slider-thumb { background: var(--cyan); outline: 2px solid var(--line); }
+.speed { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; }
+
+/* panel headers: a shade deeper, text colour matched to the band */
+.panel .panel-head {
+  background: color-mix(in srgb, var(--accent) 82%, #000);
+  color: var(--accent-on, var(--on-bright));
+}
+[data-theme="light"] .panel .panel-head {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+  color: var(--accent-on, var(--on-bright));
+}
+.panel .panel-head .panel-title,
+.panel .panel-head .speed { color: inherit; opacity: .92; }
+
+/* --- panel heads: full section colour, ink on bright, cream on deep --- */
+.panel .panel-head { background: var(--accent); color: var(--accent-on, var(--on-bright)); }
+[data-theme="light"] .panel .panel-head { background: color-mix(in srgb, var(--accent) 88%, #fff); color: var(--accent-on, var(--on-bright)); }
+
+/* --- binary search window cells: dark tint in dark, not a pale wash --- */
+[data-theme="dark"] .cell.window { background: color-mix(in srgb, var(--accent) 42%, var(--surface-2)); color: var(--fg); }
+[data-theme="light"] .cell.window { background: color-mix(in srgb, var(--accent) 22%, #fffdf8); color: #111014; }
+.cell small { color: inherit; opacity: .72; }
+
+/* --- light theme: the band is lightened, so the text is ink --- */
+[data-theme="light"] .panel .panel-head,
+[data-theme="light"] .panel .panel-head .panel-title,
+[data-theme="light"] .panel .panel-head .speed { color: #000; }

@@ -2726,4 +2726,22 @@ body .viz-state .viz-op, body .viz-op {
   background: #141016 !important;
   color: #fff6e8 !important;
   border: 2px solid var(--accent-group) !important;
-       }
+}
+/* inside the stage the data keeps the bright palette, whatever the page theme
+   does to the accent for text contrast: a dimmed bar on near-black is not data
+   anyone can read */
+body[data-group="foundations"] { --accent-data: #ff1f8f; }
+body[data-group="searching"]   { --accent-data: #00b8e6; }
+body[data-group="sorting"]     { --accent-data: #ff9e00; }
+body[data-group="lists"]       { --accent-data: #00b368; }
+body[data-group="linear"]      { --accent-data: #8b5cf6; }
+body[data-group="nonlinear"]   { --accent-data: #ff4d3d; }
+body[data-group="reference"]   { --accent-data: #a99fb2; }
+body[data-group="explore"]     { --accent-data: #8b5cf6; }
+body[data-group="home"]        { --accent-data: #ff1f8f; }
+.viz-stage, .gp-svg, .bo-svg, .mem-region, .race-stage, .avl-stage, .rc-stage {
+  --accent-group: var(--accent-data);
+  --accent-group-2: var(--accent-data);
+  --accent: var(--accent-data);
+  --accent-2: var(--accent-data);
+               }

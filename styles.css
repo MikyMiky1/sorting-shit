@@ -2447,3 +2447,283 @@ html.theme-swap::after {
   .ex-q.win, .panel.win-flash, .ex-q.deflate, .ex-stats b.tick, .burst-ring { animation: none; }
   .ex-q.win-perfect { outline-width: 3px; }
 }
+
+/* ============================================================
+   VISUAL PASS
+   One accent per group, a structural grid instead of floating
+   blobs, a real type scale, a near-black stage for the
+   visualisers in both themes, and a dark mode of its own.
+   Everything here is an override, so the component rules above
+   still hold and nothing has to be re-derived.
+   ============================================================ */
+
+/* ---------- 1. the wave: full on the home page, a thin band elsewhere ---------- */
+.page-wave { height: 9px; }
+body.has-hero .page-wave { display: none; }
+
+/* ---------- 2. one accent per group ----------
+   --accent-group is the only colour a page is allowed to lead with. The rest
+   of the palette drops back to borders, ticks and labels. */
+body[data-group="foundations"] { --accent-group: #ff1f8f; --accent-group-2: #ff6a00; }
+body[data-group="searching"]   { --accent-group: #00b8e6; --accent-group-2: #7c3aed; }
+body[data-group="sorting"]     { --accent-group: #ff9e00; --accent-group-2: #ffd400; }
+body[data-group="lists"]       { --accent-group: #00b368; --accent-group-2: #00b8e6; }
+body[data-group="linear"]      { --accent-group: #7c3aed; --accent-group-2: #ff1f8f; }
+body[data-group="nonlinear"]   { --accent-group: #ff4d3d; --accent-group-2: #ff9e00; }
+body[data-group="reference"]   { --accent-group: #8a7663; --accent-group-2: #a99fb2; }
+body[data-group="explore"]     { --accent-group: #8b5cf6; --accent-group-2: #00b8e6; }
+body[data-group="home"]        { --accent-group: #ff1f8f; --accent-group-2: #00b8e6; }
+
+/* the article used to carry its own colour inline; the group wins now */
+body[data-group] article { --accent: var(--accent-group) !important; --accent-2: var(--accent-group-2) !important; }
+body[data-group] { --accent: var(--accent-group); --accent-2: var(--accent-group-2); }
+
+.page-wave { background: linear-gradient(90deg, var(--accent-group) 0 64%, var(--accent-group-2) 64% 100%); }
+.kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; }
+.section-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; color: var(--fg-2); }
+.section-label::after { background: color-mix(in srgb, var(--accent-group) 55%, transparent); height: 2px; }
+.chip { border-color: color-mix(in srgb, var(--accent-group) 38%, var(--line)); }
+.panel-head { background: color-mix(in srgb, var(--accent-group) 12%, var(--surface-2)); border-bottom-color: var(--line); }
+.panel-title { color: var(--fg); }
+.ex-topic, .viz-op, .bo-legend b { color: var(--accent-group); }
+
+/* ---------- 3. the grid: structure instead of soft blobs ---------- */
+.ambient, .bg-drops { display: none !important; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--fg-3) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--fg-3) 14%, transparent) 1px, transparent 1px);
+  background-size: 30px 30px;
+  -webkit-mask-image: radial-gradient(130% 80% at 50% 0%, #000 20%, transparent 92%);
+  mask-image: radial-gradient(130% 80% at 50% 0%, #000 20%, transparent 92%);
+}
+[data-theme="light"] body::before { opacity: .85; }
+[data-theme="dark"] body::before { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { body::before { opacity: .6; } }
+
+/* ---------- 4. a real type scale: fewer sizes, more air ---------- */
+body { font-size: 15px; line-height: 1.75; }
+.content p, .block p, .lead { font-size: 15px; line-height: 1.75; }
+.lead { font-size: 15.5px; color: var(--fg-2); }
+.view-head h1 { font-size: clamp(25px, 3.8vw, 34px); line-height: 1.14; letter-spacing: -.025em; }
+h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35; }
+.block h3 { margin-bottom: 6px; }
+.block p + p { margin-top: 8px; }
+.tile-t { font-size: 14.5px; }
+.tile-d, .dir, .viz-custom-label, .gp-msg, .bo-read { font-family: var(--mono); }
+
+/* ---------- 5. the stage is a stage ----------
+   A near-black inset in both themes, with the palette re-declared inside it,
+   so the data keeps the brand colours and the panel cannot be mistaken for
+   the page. Contrast inside the stage is measured in the verification run. */
+.viz-stage, .gp-svg, .bo-svg, .mem-region, .race-stage, .avl-stage, .rc-stage {
+  --fg: #fff6e8; --fg-2: #ded4e2; --fg-3: #b3a8bd;
+  --surface: #17131d; --surface-2: #1e1926; --surface-3: #271f31;
+  --ink-0: #0b0a0f; --ink-1: #141016; --ink-2: #1c1721;
+  --line: #000; --line-2: #000;
+  color: var(--fg);
+}
+.viz-stage {
+  background:
+    radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent-group) 18%, transparent), transparent 72%),
+    #0b0a0f !important;
+  border: 3px solid #000;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px #241d2e, var(--shadow-1);
+}
+.viz-stage::after { display: none; }
+.gp-svg, .bo-svg, .mem-region, .race-stage, .avl-stage, .rc-stage {
+  background: #0b0a0f !important;
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 1px #241d2e, var(--shadow-1);
+}
+.mem-region-head, [data-theme="light"] .mem-region-head { background: #1b1622; border-bottom: 2px solid #000; }
+.mem-region-head b { color: #fff6e8; }
+.gp-edge text { stroke: #0b0a0f; }
+.bo-dot { stroke: #000; }
+.viz-stage .viz-caption, .viz-stage .viz-state, .viz-stage .viz-state-grid dt { color: var(--fg-2); }
+.viz-caption { color: #fff6e8; }
+
+/* ---------- 6. dark mode has its own values, not an inversion ---------- */
+[data-theme="dark"] {
+  --ink-0: #0b0a0f;
+  --ink-1: #121017;
+  --ink-2: #1a161f;
+  --surface: #16131b;
+  --surface-2: #1d1824;
+  --surface-3: #26202f;
+  --fg: #fff6e8;
+  --fg-2: #e2d8e6;
+  --fg-3: #b3a8bd;
+  --shadow-1: 2px 2px 0 #000;
+  --shadow-2: 4px 4px 0 #000;
+  --shadow-3: 7px 7px 0 #000;
+}
+[data-theme="dark"] .panel,
+[data-theme="dark"] .block,
+[data-theme="dark"] .tile,
+[data-theme="dark"] .code,
+[data-theme="dark"] .data-panel { border: 3px solid #000; box-shadow: 4px 4px 0 #000; }
+[data-theme="dark"] .btn,
+[data-theme="dark"] .icon-btn,
+[data-theme="dark"] .chip,
+[data-theme="dark"] .stat,
+[data-theme="dark"] .rail-search input { border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+[data-theme="dark"] .bar { background: #0b0a0f; border-bottom: 3px solid #000; }
+[data-theme="dark"] body::before { opacity: .55; }
+[data-theme="dark"] .section-label::after { background: color-mix(in srgb, var(--accent-group) 70%, transparent); }
+
+/* light mode: the same accents, a touch deeper so they hold on cream */
+[data-theme="light"] body[data-group="foundations"] { --accent-group: #d4006f; --accent-group-2: #c24a00; }
+[data-theme="light"] body[data-group="searching"]   { --accent-group: #0080a8; --accent-group-2: #6a28d9; }
+[data-theme="light"] body[data-group="sorting"]     { --accent-group: #b35f00; --accent-group-2: #9a7b00; }
+[data-theme="light"] body[data-group="lists"]       { --accent-group: #00794a; --accent-group-2: #0080a8; }
+[data-theme="light"] body[data-group="linear"]      { --accent-group: #6425c9; --accent-group-2: #d4006f; }
+[data-theme="light"] body[data-group="nonlinear"]   { --accent-group: #d0342a; --accent-group-2: #b35f00; }
+[data-theme="light"] body[data-group="reference"]   { --accent-group: #6f5c4a; --accent-group-2: #6b6070; }
+[data-theme="light"] body[data-group="explore"]     { --accent-group: #6d28d9; --accent-group-2: #0080a8; }
+[data-theme="light"] body[data-group="home"]        { --accent-group: #d4006f; --accent-group-2: #0080a8; }
+
+/* ---------- visual pass, corrections found by looking at the screenshots ----------
+   The rule under the page title was a four-colour stripe: it becomes the group
+   accent in two shades. Inside the near-black memory stage the field chips kept
+   a light background with light text, so they are re-declared dark here. */
+.view-head::after {
+  background: linear-gradient(90deg, var(--accent-group) 0 68%, var(--accent-group-2) 68% 100%);
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 var(--line);
+}
+.rail-progress-bar i { background: var(--accent-group); }
+.foot { background: color-mix(in srgb, var(--accent-group) 6%, var(--surface)); }
+.mem-region .mem-chip { background: #1e1926; border-color: #000; color: #ded4e2; }
+.mem-region .mem-chip b { color: #fff6e8; }
+.mem-region .mem-chip em { color: #ffd400; }
+.mem-region .mem-pointer { color: #ded4e2; border-color: #4a3f57; }
+.mem-region .mem-note { color: #ded4e2; }
+.mem-region .table-wrap, .mem-region table { background: transparent; color: #fff6e8; }
+.mem-region th, .mem-region td { color: #fff6e8; border-color: #2a2333; }
+.mem-region .mem-addr { color: #b3a8bd; }
+.mem-region .mem-byte { border-color: #000; }
+.viz-stage .btn, .viz-stage .icon-btn { border-color: #000; background: #1e1926; color: #fff6e8; box-shadow: 2px 2px 0 #000; }
+.viz-stage .btn:hover { background: #2b2334; }
+.viz-stage .btn.primary { background: var(--accent-group); color: #111014; border-color: #000; }
+.viz-stage .viz-state, .viz-stage .viz-state-grid div { background: transparent; }
+.viz-stage .viz-op { color: var(--accent-group-2); }
+.viz-stage .viz-count, .viz-stage .viz-state-grid dt { color: #b3a8bd; }
+.viz-stage .viz-state-grid dd { color: #fff6e8; }
+
+/* ---------- contrast pass ----------
+   Text on a filled accent chip could not reach 4.5:1 in either theme, so the
+   label and the panel head are tinted instead of filled: the accent moves to
+   the type and the border, where it is measured against the page, not against
+   a saturated block. */
+.kicker {
+  background: color-mix(in srgb, var(--accent-group) 12%, transparent);
+  border: 2px solid color-mix(in srgb, var(--accent-group) 55%, transparent);
+  color: var(--accent-group);
+  padding: 4px 9px; border-radius: 5px;
+}
+.kicker::before { background: var(--accent-group); }
+[data-theme="light"] .kicker { color: color-mix(in srgb, var(--accent-group) 88%, #000); background: color-mix(in srgb, var(--accent-group) 10%, transparent); }
+.panel-head {
+  background: color-mix(in srgb, var(--accent-group) 14%, var(--surface-2));
+  border-bottom: 3px solid var(--line);
+  border-left: 6px solid var(--accent-group);
+}
+.panel-title, .panel-head a, .panel-head .panel-title { color: var(--fg); }
+/* the panel head kept a two-class rule with a solid accent fill; this is the
+   same specificity, later in the file, so the tint wins in both themes */
+.panel .panel-head,
+[data-theme="light"] .panel .panel-head {
+  background: color-mix(in srgb, var(--accent-group) 16%, var(--surface-2));
+  color: var(--fg);
+  border-bottom: 3px solid var(--line);
+  border-left: 6px solid var(--accent-group);
+}
+.panel .panel-head .panel-title,
+.panel .panel-head .speed,
+[data-theme="light"] .panel .panel-head .panel-title,
+[data-theme="light"] .panel .panel-head .speed { color: var(--fg); opacity: 1; }
+/* the rail's current page was white type on a saturated accent (1.9:1); it
+   becomes a tint with the accent on the edge, where the type is measured
+   against the page instead */
+.rail a[aria-current="page"],
+[data-theme="light"] .rail a[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent-group) 18%, var(--surface));
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-left: 6px solid var(--accent-group);
+  box-shadow: 3px 3px 0 var(--line);
+}
+.rail a[aria-current="page"] .dot { background: var(--accent-group); }
+/* contrast pass 2: the rules that were winning on specificity */
+nav.rail a[aria-current="page"],
+nav.rail a[aria-current="page"]:hover,
+nav.rail a[aria-current="page"]:focus,
+[data-theme="light"] nav.rail a[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent-group) 20%, var(--surface));
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-left: 6px solid var(--accent-group);
+}
+nav.rail a[aria-current="page"] .dot { background: var(--accent-group); }
+
+/* inside the stage the labels sit on the accent, not on the page */
+.viz-stage .viz-op { color: #fff6e8; background: transparent; }
+.viz-stage .viz-caption { color: #fff6e8; }
+.viz-stage .viz-count, .viz-stage .viz-state-grid dt, .viz-stage .viz-state-grid dd,
+.viz-stage .viz-why, .viz-stage .viz-custom-msg { color: #ded4e2; }
+.viz-stage .viz-custom-input { background: #141016; color: #fff6e8; }
+
+/* code blocks keep their own dark surface in both themes, so their type has
+   to keep light values too */
+.code pre, .code pre code, pre code, .ex-code code, .ag-editor, .ag-error { color: #fff6e8; }
+.c, .code .c, pre .c { color: #b3a8bd; }
+.k, pre .k { color: #ff8ac4; }
+.s, pre .s { color: #9ce7a8; }
+.n, pre .n { color: #ffd400; }
+.t, pre .t { color: #7fd7ff; }
+.code-tab.on { background: var(--accent-group); color: #111014; }
+.code-tab { color: var(--fg-2); }
+
+/* table heads were a filled accent with the accent-on colour */
+thead th {
+  background: color-mix(in srgb, var(--accent-group) 18%, var(--surface-2));
+  color: var(--fg);
+  border-bottom: 2px solid var(--line);
+}
+/* contrast pass 3: explicit, because three rounds of specificity games is
+   enough. These are the last elements whose type sat on a saturated fill. */
+.viz-op { color: #fff6e8 !important; background: color-mix(in srgb, var(--accent-group) 34%, #141016) !important; }
+.viz-caption { color: var(--fg) !important; }
+.viz-stage .viz-caption { color: #fff6e8 !important; }
+thead th, [data-theme="light"] thead th, .mem-region th {
+  background: color-mix(in srgb, var(--accent-group) 20%, var(--surface-2)) !important;
+  color: var(--fg) !important;
+}
+.mem-region th { color: #fff6e8 !important; }
+.code-tab.on, [data-theme="light"] .code-tab.on { background: var(--accent-group) !important; color: #111014 !important; }
+.c, pre .c, .code .c, code .c { color: #c3b6cf !important; }
+.code pre, .code pre code, pre code { color: #fff6e8 !important; }
+.pager a .t, .pager .t { color: var(--fg) !important; }
+.mem-region td .mono, .mem-region td { color: #fff6e8 !important; }
+.viz-op, [data-theme="light"] .viz-op { background: var(--accent-group) !important; color: #111014 !important; }
+.code-pane, .code-pane pre, [data-theme="light"] .code-pane, [data-theme="light"] .code-pane pre { background: #141016 !important; }
+.code-pane code, [data-theme="light"] .code-pane code { color: #fff6e8 !important; }
+.code-tab.on, .code-head .code-tab.on, [data-theme="light"] .code-tab.on { background: var(--accent-group) !important; color: #111014 !important; border-color: #000 !important; }
+.viz-op { background: var(--accent-group) !important; color: #111014 !important; }
+[data-theme="light"] .viz-op { background: color-mix(in srgb, var(--accent-group) 78%, #000) !important; color: #fff6e8 !important; }
+.k, pre .k, code .k, [data-theme="light"] .k { color: #ff9ad0 !important; }
+.s, pre .s, code .s, [data-theme="light"] .s { color: #a8e9b4 !important; }
+.n, pre .n, code .n, [data-theme="light"] .n { color: #ffd86b !important; }
+.t, pre .t, code .t, [data-theme="light"] .t { color: #8fdcff !important; }
+.c, pre .c, code .c, [data-theme="light"] .c { color: #c9bdd6 !important; }
+.code-tab.on, .code-head .code-tab.on, [data-theme="light"] .code-tab.on { background: var(--accent-group) !important; color: #111014 !important; }
+/* the "note" chip sits in the state bar, not the stage, so it needs its own
+   surface in both themes: dark chip, light type, accent edge */
+body .viz-state .viz-op, body .viz-op {
+  background: #141016 !important;
+  color: #fff6e8 !important;
+  border: 2px solid var(--accent-group) !important;
+       }

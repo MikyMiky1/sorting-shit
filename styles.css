@@ -2137,3 +2137,32 @@ body.has-hero .page-wave { display: none; }
 .gd-results li.fail { border-color: var(--red); }
 .gd-results b { min-width: 150px; }
 .gd-results span { color: var(--fg-3); }
+
+/* the footer credit: same type and colour system as the rest of the page,
+   with a hover and focus state that says it is a link, not a line of text */
+.credit {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  padding: 8px 14px; border: 3px solid #000; border-radius: var(--r-1);
+  background: var(--surface); color: var(--fg); text-decoration: none;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.credit-label { font: 700 12px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); }
+.credit-name {
+  font: 900 20px/1 var(--font); letter-spacing: -.02em; color: var(--fg);
+  border-bottom: 3px solid var(--magenta); padding-bottom: 2px;
+}
+.credit-tip {
+  font: 800 10.5px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase;
+  background: var(--magenta); color: #141016; border: 2px solid #000; border-radius: 999px;
+  padding: 4px 8px;
+}
+.credit:hover { background: var(--surface-2); transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; }
+.credit:hover .credit-name { border-bottom-color: var(--cyan); }
+.credit:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+.credit:focus-visible { outline: 4px solid var(--cyan); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .credit { transition: none; }
+  .credit:hover { transform: none; }
+}

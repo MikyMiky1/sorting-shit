@@ -2209,3 +2209,59 @@ body.has-hero .page-wave { display: none; }
 .ag-reveal h4 { margin: 0 0 6px; font: 800 14px/1.2 var(--font); }
 .ag-reveal p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.55; color: var(--fg-2); }
 .ag-complexity { font-family: var(--font-mono); font-size: 12.5px !important; color: var(--fg) !important; }
+
+/* ---------- motion: the theme swap on two clocks ----------
+   Big surfaces cross over slowly, edges and accent arrive quickly, and a soft
+   wash opens from the button that was pressed. Off entirely for reduced motion. */
+html.theme-swap body,
+html.theme-swap .panel,
+html.theme-swap .card,
+html.theme-swap .block,
+html.theme-swap .foot { transition: background-color .42s cubic-bezier(.22,.61,.36,1), color .42s cubic-bezier(.22,.61,.36,1); }
+html.theme-swap .bar,
+html.theme-swap .btn,
+html.theme-swap .chip,
+html.theme-swap .rail a,
+html.theme-swap h1,
+html.theme-swap h2,
+html.theme-swap .kicker { transition: background-color .18s cubic-bezier(.4,0,.2,1), color .18s cubic-bezier(.4,0,.2,1), border-color .18s cubic-bezier(.4,0,.2,1); }
+html.theme-swap::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: radial-gradient(circle at var(--swap-x, 50%) var(--swap-y, 50%),
+              color-mix(in srgb, var(--magenta) 22%, transparent) 0%, transparent 55%);
+  animation: swap-wash .46s cubic-bezier(.22,.61,.36,1) forwards;
+}
+@keyframes swap-wash { from { opacity: .55; transform: scale(.9); } to { opacity: 0; transform: scale(1.05); } }
+
+/* ---------- motion: input feedback ----------
+   A field lifts a hair and thickens its edge when it takes focus, and shakes
+   once when the value is rejected. The shake is the only loud one. */
+.viz-custom-input, .ag-editor {
+  transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .18s ease, box-shadow .18s ease;
+}
+.viz-custom-input:focus-visible, .ag-editor:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 3px 0 var(--magenta);
+}
+.viz-custom-input[aria-invalid="true"] { animation: field-shake .28s cubic-bezier(.36,.07,.19,.97) 1; }
+@keyframes field-shake {
+  10%, 90% { transform: translateX(-1px); }
+  30%, 70% { transform: translateX(2px); }
+  50% { transform: translateX(-2px); }
+}
+
+/* ---------- motion: the success burst ---------- */
+.burst { position: fixed; width: 0; height: 0; pointer-events: none; z-index: 9998; }
+.burst i {
+  position: absolute; width: 8px; height: 8px; border-radius: 2px; border: 2px solid #000;
+  animation: burst-out .62s cubic-bezier(.22,.61,.36,1) forwards;
+}
+@keyframes burst-out {
+  from { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) rotate(140deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-swap::after { display: none; }
+  .viz-custom-input[aria-invalid="true"] { animation: none; }
+  .burst { display: none; }
+}

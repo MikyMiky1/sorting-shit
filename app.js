@@ -454,9 +454,8 @@ const SHAPES = (() => {
   const blobA = round(a => 50 + 7 * Math.sin((a * Math.PI / 180) * 3));
   const blobB = round(a => 48 + 6 * Math.cos((a * Math.PI / 180) * 4));
   const oval = round(a => 50 - 12 * Math.abs(Math.cos((a * Math.PI / 180))));
-  const drop = round(a => (a < 90 || a > 270) ? 34 : 50);
-  drop[0] = [50, 4];
-  return [poly(circle), poly(blobA), poly(blobB), poly(drop), poly(oval)];
+  // nothing pointed: the teardrop was the last one with a tip, so it is gone
+  return [poly(circle), poly(blobA), poly(blobB), poly(oval)];
 })();
 
 /* one morph per beat, for every shape at once: they change together,
@@ -659,7 +658,7 @@ function seedLayer(layer, n, opt) {
     const size = sz[0] + Math.round(Math.random() * (sz[1] - sz[0]));
     s.style.left = (Math.random() * 97 + 1.5).toFixed(2) + '%';
     s.style.width = size + 'px';
-    s.style.height = (size * (1.4 + Math.random() * 1.4)).toFixed(1) + 'px';
+    s.style.height = (size * (1.0 + Math.random() * 0.45)).toFixed(1) + 'px';
     s.style.background = DRIP_COLOURS[i % DRIP_COLOURS.length];
     s.style.setProperty('--fall', Math.round(fall[0] + Math.random() * (fall[1] - fall[0])) + 'px');
     s.style.setProperty('--dur', (drop[0] + Math.random() * (drop[1] - drop[0])).toFixed(2) + 's');

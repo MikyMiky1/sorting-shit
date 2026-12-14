@@ -1,0 +1,519 @@
+/* ============================================================
+   DataLab · visualiser
+   Every algorithm here is a step generator. A generator returns
+   frames; a frame is a caption plus a snapshot of the structure.
+   The player walks the frames and the renderer draws them.
+   ============================================================ */
+
+const Viz = (function () {
+
+  const clone = a => a.slice();
+
+  /* ---------- searching ---------- */
+  function linearSearch(input, o) {
+    const arr = clone(input), target = o.target;
+    const f = [];
+    let cmp = 0;
+    f.push({ arr, cap: `looking for ${target} in an unsorted array`, stats: { comparisons: 0 } });
+    for (let i = 0; i < arr.length; i++) {
+      cmp++;
+      const hi = {};
+      for (let k = 0; k < i; k++) hi[k] = 'dim';
+      hi[i] = arr[i] === target ? 'hit' : 'cmp';
+      f.push({
+        arr, hi, ptrs: { i },
+        cap: `compare arr[${i}] = ${arr[i]} with ${target}`,
+        stats: { comparisons: cmp },
+      });
+      if (arr[i] === target) {
+        f.push({ arr, hi: { [i]: 'hit' }, ptrs: { i }, cap: `found ${target} at index ${i} after ${cmp} comparisons`, stats: { comparisons: cmp } });
+        return f;
+      }
+    }
+    f.push({ arr, cap: `${target} is not in the array, ${cmp} comparisons used`, stats: { comparisons: cmp } });
+    return f;
+  }
+
+  function binarySearch(input, o) {
+    const arr = clone(input), target = o.target;
+    const f = [];
+    let lo = 0, hi = arr.length - 1, cmp = 0;
+    const win = () => { const w = {}; for (let k = lo; k <= hi; k++) w[k] = 'window'; return w; };
+    f.push({ arr, hi: win(), ptrs: { lo, hi }, cap: `sorted array, searching for ${target}`, stats: { comparisons: 0 } });
+    while (lo <= hi) {
+      const mid = lo + Math.floor((hi - lo) / 2);
+      cmp++;
+      const h = win();
+      h[mid] = 'cmp';
+      f.push({ arr, hi: h, ptrs: { lo, mid, hi }, cap: `mid = ${mid}, arr[${mid}] = ${arr[mid]}`, stats: { comparisons: cmp } });
+      if (arr[mid] === target) {
+        const hh = win(); hh[mid] = 'hit';
+        f.push({ arr, hi: hh, ptrs: { mid }, cap: `found ${target} at index ${mid} in ${cmp} comparisons`, stats: { comparisons: cmp } });
+        return f;
+      }
+      if (arr[mid] < target) {
+        for (let k = lo; k <= mid; k++) h[k] = 'dim';
+        f.push({ arr, hi: h, ptrs: { lo: mid + 1, hi }, cap: `${arr[mid]} < ${target}, discard the left half`, stats: { comparisons: cmp } });
+        lo = mid + 1;
+      } else {
+        for (let k = mid; k <= hi; k++) h[k] = 'dim';
+        f.push({ arr, hi: h, ptrs: { lo, hi: mid - 1 }, cap: `${arr[mid]} > ${target}, discard the right half`, stats: { comparisons: cmp } });
+        hi = mid - 1;
+      }
+    }
+    f.push({ arr, hi: {}, cap: `window is empty, ${target} is not present (${cmp} comparisons)`, stats: { comparisons: cmp } });
+    return f;
+  }
+
+  /* ---------- array operations ---------- */
+  function arrayOps(input) {
+    let arr = clone(input);
+    const f = [];
+    f.push({ arr: clone(arr), cap: 'a contiguous block: index i lives at base + i * 4 bytes' });
+    f.push({ arr: clone(arr), hi: { 2: 'hit' }, cap: 'access arr[2] is one multiply and one add: O(1)' });
+    const at = 3, value = 99;
+    f.push({ arr: clone(arr), cap: `insert ${value} at index ${at}: everything from ${at} shifts right` });
+    for (let i = arr.length; i > at; i--) {
+      const h = {}; h[i - 1] = 'cmp'; h[i] = 'swap';
+      f.push({ arr: clone(arr), hi: h, cap: `shift arr[${i - 1}] = ${arr[i - 1]} to index ${i}` });
+      arr[i] = arr[i - 1];
+    }
+    arr[at] = value;
+    f.push({ arr: clone(arr), hi: { [at]: 'hit' }, cap: `write ${value} into the gap. ${arr.length - at - 1} elements moved: O(n)` });
+    const del = 1;
+    f.push({ arr: clone(arr), hi: { [del]: 'swap' }, cap: `delete index ${del}: close the gap from the right` });
+    for (let i = del; i < arr.length - 1; i++) { arr[i] = arr[i + 1]; }
+    arr.pop();
+    f.push({ arr: clone(arr), cap: 'delete is also O(n): every element after the gap moved one slot left' });
+    return f;
+  }
+
+  /* ---------- sorting ---------- */
+  function bubble(input) {
+    const arr = clone(input), n = arr.length, f = [];
+    const done = {};
+    let cmp = 0, swaps = 0;
+    const snap = (cap, hi) => f.push({ arr: clone(arr), hi: Object.assign({}, done, hi), cap, stats: { comparisons: cmp, swaps } });
+    snap('bubble sort: compare neighbours, swap when the left one is bigger');
+    for (let pass = 0; pass < n - 1; pass++) {
+      let swapped = false;
+      for (let j = 0; j < n - 1 - pass; j++) {
+        cmp++;
+        snap(`pass ${pass + 1}: compare ${arr[j]} and ${arr[j + 1]}`, { [j]: 'cmp', [j + 1]: 'cmp' });
+        if (arr[j] > arr[j + 1]) {
+          [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+          swaps++; swapped = true;
+          snap(`swap: ${arr[j + 1]} > ${arr[j]}`, { [j]: 'swap', [j + 1]: 'swap' });
+        }
+      }
+      done[n - 1 - pass] = 'done';
+      snap(`end of pass ${pass + 1}: ${arr[n - 1 - pass]} is locked in place`, {});
+      if (!swapped) { snap('no swaps in the pass, the array is already sorted', {}); break; }
+    }
+    for (let k = 0; k < n; k++) done[k] = 'done';
+    snap('sorted', {});
+    return f;
+  }
+
+  function selection(input) {
+    const arr = clone(input), n = arr.length, f = [];
+    const done = {};
+    let cmp = 0, swaps = 0;
+    const snap = (cap, hi) => f.push({ arr: clone(arr), hi: Object.assign({}, done, hi), cap, stats: { comparisons: cmp, swaps } });
+    snap('selection sort: find the smallest in the unsorted part, swap it to the front');
+    for (let i = 0; i < n - 1; i++) {
+      let min = i;
+      for (let j = i + 1; j < n; j++) {
+        cmp++;
+        snap(`compare ${arr[j]} with the current minimum ${arr[min]}`, { [j]: 'cmp', [min]: 'pivot' });
+        if (arr[j] < arr[min]) min = j;
+      }
+      if (min !== i) {
+        [arr[i], arr[min]] = [arr[min], arr[i]];
+        swaps++;
+        snap(`swap ${arr[min]} into position ${i}`, { [i]: 'swap', [min]: 'swap' });
+      }
+      done[i] = 'done';
+      snap(`position ${i} is final`, {});
+    }
+    done[n - 1] = 'done';
+    snap('sorted', {});
+    return f;
+  }
+
+  function insertion(input) {
+    const arr = clone(input), n = arr.length, f = [];
+    let cmp = 0, shifts = 0;
+    const snap = (cap, hi) => f.push({ arr: clone(arr), hi: hi || {}, cap, stats: { comparisons: cmp, shifts } });
+    snap('insertion sort: the left part is sorted, each new element slides into place');
+    for (let i = 1; i < n; i++) {
+      const key = arr[i];
+      snap(`take ${key} from index ${i}`, { [i]: 'pivot' });
+      let j = i - 1;
+      while (j >= 0 && arr[j] > key) {
+        cmp++;
+        arr[j + 1] = arr[j]; shifts++;
+        snap(`${arr[j]} > ${key}, shift it right`, { [j]: 'cmp', [j + 1]: 'swap' });
+        j--;
+      }
+      arr[j + 1] = key;
+      snap(`drop ${key} into index ${j + 1}`, { [j + 1]: 'hit' });
+    }
+    snap('sorted', {});
+    return f;
+  }
+
+  function merge(input) {
+    const arr = clone(input), f = [];
+    let cmp = 0, writes = 0;
+    const snap = (cap, hi) => f.push({ arr: clone(arr), hi: hi || {}, cap, stats: { comparisons: cmp, writes } });
+    snap('merge sort: split to single elements, then merge sorted runs');
+    function sort(l, r) {
+      if (l >= r) return;
+      const m = l + Math.floor((r - l) / 2);
+      snap(`split ${l}..${r} into ${l}..${m} and ${m + 1}..${r}`, {});
+      sort(l, m); sort(m + 1, r);
+      const left = arr.slice(l, m + 1), right = arr.slice(m + 1, r + 1);
+      let i = 0, j = 0, k = l;
+      while (i < left.length && j < right.length) {
+        cmp++;
+        if (left[i] <= right[j]) arr[k++] = left[i++];
+        else arr[k++] = right[j++];
+        writes++;
+      }
+      while (i < left.length) { arr[k++] = left[i++]; writes++; }
+      while (j < right.length) { arr[k++] = right[j++]; writes++; }
+      const h = {}; for (let x = l; x <= r; x++) h[x] = 'done';
+      snap(`merge back into ${l}..${r}`, h);
+    }
+    sort(0, arr.length - 1);
+    snap('sorted', {});
+    return f;
+  }
+
+  function quick(input) {
+    const arr = clone(input), f = [];
+    let cmp = 0, swaps = 0;
+    const fixed = {};
+    const snap = (cap, hi) => f.push({ arr: clone(arr), hi: Object.assign({}, fixed, hi), cap, stats: { comparisons: cmp, swaps } });
+    snap('quick sort: partition around a pivot, the pivot lands where it belongs');
+    function sort(low, high) {
+      if (low >= high) { if (low === high) fixed[low] = 'done'; return; }
+      const pivot = arr[high];
+      snap(`partition ${low}..${high} around pivot ${pivot}`, { [high]: 'pivot' });
+      let i = low - 1;
+      for (let j = low; j < high; j++) {
+        cmp++;
+        snap(`compare ${arr[j]} with pivot ${pivot}`, { [j]: 'cmp', [high]: 'pivot' });
+        if (arr[j] <= pivot) {
+          i++;
+          if (i !== j) { [arr[i], arr[j]] = [arr[j], arr[i]]; swaps++; snap(`swap ${arr[j]} and ${arr[i]}`, { [i]: 'swap', [j]: 'swap' }); }
+        }
+      }
+      [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+      swaps++;
+      fixed[i + 1] = 'done';
+      snap(`pivot ${pivot} is home at index ${i + 1}`, {});
+      sort(low, i);
+      sort(i + 2, high);
+    }
+    sort(0, arr.length - 1);
+    for (let k = 0; k < arr.length; k++) fixed[k] = 'done';
+    snap('sorted', {});
+    return f;
+  }
+
+  /* ---------- linked lists ---------- */
+  function listOps(input) {
+    const f = [];
+    let nodes = clone(input);
+    const snap = (cap, hi, extra) => f.push(Object.assign({ nodes: clone(nodes), hi: hi || {}, cap }, extra || {}));
+    snap('head points at the first node, the last node points at nullptr');
+    for (let i = 0; i < nodes.length; i++) {
+      snap(`walk: cur = ${nodes[i]}, follow cur->next`, { [i]: 'cur' });
+    }
+    snap('cur is nullptr, traversal ends. Cost: O(n)', {});
+    nodes = [5, ...nodes];
+    snap('insertAtBeginning(5): new node points at the old head, then head moves', { 0: 'new' });
+    const target = 30;
+    let idx = nodes.indexOf(target);
+    for (let i = 0; i <= idx; i++) snap(`search for ${target}: checking ${nodes[i]}`, { [i]: 'cur' });
+    snap(`found ${target} at position ${idx}`, { [idx]: 'hit' });
+    snap(`delete ${target}: point the previous node past it, then free it`, { [idx]: 'dead' });
+    nodes.splice(idx, 1);
+    snap(`${target} removed. No shifting, only two pointer writes`, {});
+    return f;
+  }
+
+  function doublyOps(input) {
+    const f = [];
+    let nodes = clone(input);
+    const snap = (cap, hi) => f.push({ nodes: clone(nodes), hi: hi || {}, cap, doubly: true });
+    snap('every node holds next and prev, so the chain runs both ways');
+    for (let i = 0; i < nodes.length; i++) snap(`forward: ${nodes[i]}`, { [i]: 'cur' });
+    for (let i = nodes.length - 1; i >= 0; i--) snap(`backward: ${nodes[i]} via prev`, { [i]: 'cur' });
+    const target = 20, idx = nodes.indexOf(target);
+    snap(`delete ${target} with only the node in hand: prev->next and next->prev are rewired`, { [idx]: 'dead' });
+    nodes.splice(idx, 1);
+    snap('one node gone, no walk needed to find the predecessor: O(1)', {});
+    return f;
+  }
+
+  /* ---------- stack ---------- */
+  function stackOps(input) {
+    const f = [];
+    const items = clone(input);
+    const snap = (cap, state, idx) => f.push({ items: clone(items), cap, state, top: items.length - 1, hi: idx == null ? {} : { [idx]: state } });
+    snap('a stack: access only at the top', null);
+    [9, 21].forEach(v => {
+      items.push(v);
+      snap(`push(${v}) -> top is now ${v}`, 'push', items.length - 1);
+    });
+    snap(`peek() returns ${items[items.length - 1]} without removing it`, null, items.length - 1);
+    for (let k = 0; k < 2; k++) {
+      const v = items[items.length - 1];
+      snap(`pop() -> ${v} leaves the stack`, 'pop', items.length - 1);
+      items.pop();
+      snap(`top is now ${items.length ? items[items.length - 1] : 'empty'}`, null);
+    }
+    snap('every operation touched only the top: O(1)', null);
+    return f;
+  }
+
+  /* ---------- queue ---------- */
+  function queueOps(input, o) {
+    const cap = o.cap || 8;
+    const slots = new Array(cap).fill(null);
+    const f = [];
+    let head = 0, tail = 0;
+    const snap = (cap2, act) => f.push({ slots: clone(slots), head, tail, cap: cap2 || '', act: act == null ? -1 : act, size: cap });
+    snap('a circular queue of 8 slots, head and tail wrap with % capacity');
+    const enq = v => { slots[tail] = v; snap(`enqueue(${v}) at index ${tail}`, tail); tail = (tail + 1) % cap; };
+    const deq = () => { const v = slots[head]; snap(`dequeue() returns ${v} from index ${head}`, head); slots[head] = null; head = (head + 1) % cap; };
+    input.forEach(enq);
+    deq();
+    enq(21); enq(34);
+    snap('tail wrapped past the end and reused the freed slots. No shifting, O(1)');
+    deq(); deq();
+    snap('each dequeue moves only head. First in, first out', head);
+    return f;
+  }
+
+  /* ---------- hash ---------- */
+  function hashOps(input, o) {
+    const cap = o.cap || 7;
+    const buckets = Array.from({ length: cap }, () => []);
+    const f = [];
+    const snap = (msg, act) => f.push({ buckets: buckets.map(b => b.slice()), cap: msg, size: cap, act: act == null ? -1 : act });
+    snap('7 buckets. index = key % 7');
+    for (const k of input) {
+      const h = k % cap;
+      const hit = buckets[h].length > 0;
+      snap(`hash(${k}) = ${k} % 7 = ${h}${hit ? '  collision, chain it' : ''}`, h);
+      buckets[h].push(k);
+      snap(`${k} stored in bucket ${h}`, h);
+    }
+    snap('lookup is O(1) average: hash the key, scan only that bucket');
+    return f;
+  }
+
+  /* ---------- BST ---------- */
+  function bstInsert(input) {
+    const f = [];
+    let root = null;
+    const layout = () => {
+      const out = [];
+      let rank = 0;
+      const walk = (n, d) => {
+        if (!n) return;
+        walk(n.l, d + 1);
+        out.push({ v: n.v, d, x: rank++ });
+        walk(n.r, d + 1);
+      };
+      walk(root, 0);
+      const total = Math.max(out.length, 1);
+      out.forEach(o => { o.px = (o.x + 0.5) * (420 / total); o.py = o.d * 76 + 24; });
+      const depth = out.reduce((m, o) => Math.max(m, o.d), 0);
+      return { nodes: out, h: (depth + 1) * 76 + 12, edges: edgesOf(root, out) };
+    };
+    const edgesOf = (n, pos) => {
+      const edges = [];
+      const px = v => pos.find(p => p.v === v);
+      const walk = n => {
+        if (!n) return;
+        [n.l, n.r].forEach(c => {
+          if (!c) return;
+          const a = px(n.v), b = px(c.v);
+          if (a && b) edges.push({ x1: a.px, y1: a.py, x2: b.px, y2: b.py });
+          walk(c);
+        });
+      };
+      walk(n);
+      return edges;
+    };
+    const snap = (cap, hi) => { const L = layout(); f.push({ tree: L, hi: hi || {}, cap }); };
+
+    const insert = v => {
+      if (!root) { root = { v, l: null, r: null }; snap(`insert ${v}: the tree was empty, ${v} becomes the root`, { [v]: 'act' }); return; }
+      let cur = root;
+      const path = {};
+      while (true) {
+        path[cur.v] = 'act';
+        snap(`insert ${v}: compare with ${cur.v}`, Object.assign({}, path));
+        if (v < cur.v) {
+          if (!cur.l) { cur.l = { v, l: null, r: null }; snap(`${v} < ${cur.v}, so ${v} goes on the left`, { [v]: 'vis' }); return; }
+          cur = cur.l;
+        } else if (v > cur.v) {
+          if (!cur.r) { cur.r = { v, l: null, r: null }; snap(`${v} > ${cur.v}, so ${v} goes on the right`, { [v]: 'vis' }); return; }
+          cur = cur.r;
+        } else return;
+      }
+    };
+    input.forEach(insert);
+    snap('inorder traversal of this tree prints the values in sorted order');
+    return f;
+  }
+
+  const GEN = {
+    linearSearch, binarySearch, arrayOps,
+    bubble, selection, insertion, merge, quick,
+    listOps, doublyOps, stackOps, queueOps, hashOps, bstInsert,
+  };
+
+  function framesFor(viz) {
+    if (!viz || !GEN[viz.algo]) return null;
+    return GEN[viz.algo](viz.input || [], viz);
+  }
+
+  /* ---------- renderers ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function renderBars(fr) {
+    const max = Math.max(...fr.arr, 1);
+    return `<div class="bars">${fr.arr.map((v, i) => {
+      const cls = (fr.hi && fr.hi[i]) ? fr.hi[i] : '';
+      const h = Math.max(12, Math.round((v / max) * 165));
+      return `<div class="vbar ${cls}" style="height:${h}px"><span>${v}</span></div>`;
+    }).join('')}</div>`;
+  }
+
+  function renderCells(fr) {
+    const ptr = fr.ptrs || {};
+    const byIdx = {};
+    Object.keys(ptr).forEach(k => { (byIdx[ptr[k]] = byIdx[ptr[k]] || []).push(k); });
+    return `<div><div class="cells">${fr.arr.map((v, i) => {
+      const cls = (fr.hi && fr.hi[i]) ? fr.hi[i] : '';
+      return `<div class="cell ${cls}">${v}<small>${i}</small></div>`;
+    }).join('')}</div>
+    <div class="ptrs">${fr.arr.map((_, i) => `<div class="ptr">${(byIdx[i] || []).map(p => `<span>${esc(p)}</span>`).join(' ')}</div>`).join('')}</div></div>`;
+  }
+
+  function renderList(fr) {
+    const nodes = fr.nodes.map((v, i) => {
+      const cls = (fr.hi && fr.hi[i]) ? fr.hi[i] : '';
+      return `<div class="node ${cls}"><div class="val">${v}</div><div class="lnk">${fr.doubly ? '⇄' : '→'}</div></div>`;
+    }).join('');
+    return `<div><div class="nodes">${nodes}<span class="nullptr">nullptr</span></div>
+      <div class="list-label">head${fr.doubly ? '  ·  next and prev pointers' : ''}</div></div>`;
+  }
+
+  function renderStack(fr) {
+    const items = fr.items.map((v, i) => {
+      const cls = i === fr.items.length - 1 ? 'top' : '';
+      const extra = (fr.hi && fr.hi[i]) ? fr.hi[i] : '';
+      return `<div class="plate ${cls} ${extra}">${v}</div>`;
+    }).join('');
+    return `<div><div class="stack-wrap">${items}</div><div class="stack-base"></div>
+      <div class="list-label">top → ${fr.items.length ? fr.items[fr.items.length - 1] : 'empty'}</div></div>`;
+  }
+
+  function renderQueue(fr) {
+    const slots = fr.slots.map((v, i) => {
+      const cls = [v !== null ? 'filled' : '', i === fr.head ? 'head' : '', i === fr.tail ? 'tail' : '', i === fr.act ? 'act' : ''].join(' ');
+      return `<div class="slot ${cls}">${v === null ? '' : v}</div>`;
+    }).join('');
+    return `<div><div class="ring">${slots}</div>
+      <div class="list-label">head = ${fr.head}  ·  tail = ${fr.tail}  ·  capacity 8</div></div>`;
+  }
+
+  function renderHash(fr) {
+    const rows = fr.buckets.map((b, i) => {
+      const cls = i === fr.act ? 'act' : '';
+      const chain = b.length ? b.map(k => `<div class="kv ${cls ? 'act' : ''}">${k}</div>`).join('<span class="arrow">→</span>') : '<span class="nullptr">empty</span>';
+      return `<div class="bucket ${cls}"><div class="bucket-idx">${i}</div><div class="chain">${chain}</div></div>`;
+    }).join('');
+    return `<div class="buckets">${rows}</div>`;
+  }
+
+  function renderTree(fr) {
+    const t = fr.tree;
+    if (!t || !t.nodes.length) return '<div class="nullptr">empty tree</div>';
+    const cls = v => (fr.hi && fr.hi[v]) ? fr.hi[v] : '';
+    const edges = t.edges.map(e =>
+      `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" class="tedge" />`).join('');
+    const nodes = t.nodes.map(n =>
+      `<g class="tnode ${cls(n.v)}"><circle cx="${n.px}" cy="${n.py}" r="17" /><text x="${n.px}" y="${n.py + 5}" text-anchor="middle">${n.v}</text></g>`).join('');
+    return `<svg class="tree-svg" viewBox="0 0 420 ${t.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="binary search tree">${edges}${nodes}</svg>`;
+  }
+
+  const RENDER = {
+    bars: renderBars, cells: renderCells, list: renderList,
+    stack: renderStack, queue: renderQueue, hash: renderHash, tree: renderTree,
+  };
+
+  /* ---------- player ---------- */
+  function Player(stage, barEl, statEl, frames, type) {
+    let i = 0, timer = null, speed = 700;
+    const draw = RENDER[type] || renderCells;
+
+    function paint() {
+      const fr = frames[i];
+      stage.innerHTML = draw(fr);
+      const capEl = barEl.querySelector('.viz-caption');
+      if (capEl) capEl.textContent = fr.cap || '';
+      if (statEl) {
+        const st = fr.stats || {};
+        const parts = Object.keys(st).map(k => `<span class="stat">${k} <b>${st[k]}</b></span>`);
+        parts.push(`<span class="stat">step <b>${i + 1}</b>/${frames.length}</span>`);
+        statEl.innerHTML = parts.join('');
+      }
+      const prev = barEl.querySelector('[data-v="prev"]');
+      const next = barEl.querySelector('[data-v="next"]');
+      const play = barEl.querySelector('[data-v="play"]');
+      if (prev) prev.disabled = i === 0;
+      if (next) next.disabled = i === frames.length - 1;
+      if (play) play.innerHTML = timer ? ICON.pause + 'Pause' : ICON.play + 'Play';
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } paint(); }
+    function tick() {
+      if (i >= frames.length - 1) { stop(); return; }
+      i++; paint();
+    }
+    function play() {
+      if (timer) return stop();
+      if (i >= frames.length - 1) i = 0;
+      timer = setInterval(tick, speed);
+      paint();
+    }
+    return {
+      paint,
+      play,
+      stop,
+      next() { stop(); if (i < frames.length - 1) { i++; paint(); } },
+      prev() { stop(); if (i > 0) { i--; paint(); } },
+      reset() { stop(); i = 0; paint(); },
+      setSpeed(ms) { speed = ms; if (timer) { clearInterval(timer); timer = setInterval(tick, speed); } },
+      destroy() { stop(); },
+    };
+  }
+
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
+  };
+
+  return { framesFor, Player, ICON, RENDER };
+})();

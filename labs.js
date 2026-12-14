@@ -1344,98 +1344,14 @@ const Labs = (function () {
      A worker is a hang guard, not a security sandbox.
      ============================================================ */
   const Grade = (function () {
-    const CASES = [
-      { name: 'random', input: [5, 2, 9, 1, 7, 3] },
-      { name: 'already sorted', input: [1, 2, 3, 4, 5] },
-      { name: 'reversed', input: [9, 7, 5, 3, 1] },
-      { name: 'duplicates', input: [4, 4, 2, 2, 9, 4] },
-      { name: 'one element', input: [7] },
-      { name: 'empty', input: [] },
-      { name: 'negative numbers', input: [3, -1, -7, 0, 12, -7] },
-      { name: 'two elements out of order', input: [2, 1] },
-    ];
-    const WORKER_SRC = `
-      self.onmessage = function (e) {
-        try {
-          var fn = new Function('return (' + e.data.code + ')')();
-          if (typeof fn !== 'function') { self.postMessage({ error: 'that code does not evaluate to a function' }); return; }
-          var out = fn(e.data.input.slice());
-          self.postMessage({ ok: true, out: out });
-        } catch (err) { self.postMessage({ error: String(err && err.message || err) }); }
-      };`;
-
-    const sameMultiset = (a, b) => {
-      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-      const x = a.slice().sort((p, q) => p - q), y = b.slice().sort((p, q) => p - q);
-      return x.every((v, i) => v === y[i]);
-    };
-    const sorted = a => a.every((v, i) => i === 0 || a[i - 1] <= v);
-
     function mount(host) {
-      const starter = 'function sort(a) {\n  // return a sorted copy of a\n  return a.slice().sort(function (x, y) { return x - y; });\n}';
-      let code = starter, results = null, running = false;
-
-      async function runOne(input) {
-        return new Promise(resolve => {
-          const blob = new Blob([WORKER_SRC], { type: 'text/javascript' });
-          const url = URL.createObjectURL(blob);
-          const w = new Worker(url);
-          let done = false;
-          const finish = r => { if (done) return; done = true; w.terminate(); URL.revokeObjectURL(url); resolve(r); };
-          const timer = setTimeout(() => finish({ error: 'timed out after 2 seconds (a loop that never ends?)' }), 2000);
-          w.onmessage = e => { clearTimeout(timer); finish(e.data); };
-          w.onerror = e => { clearTimeout(timer); finish({ error: 'error in the worker: ' + (e.message || 'unknown') }); };
-          w.postMessage({ code, input });
-        });
+      if (typeof AutoGrade === 'undefined' || !AutoGrade.UI) {
+        host.innerHTML = '<p class="gp-hint">The autograder did not load.</p>';
+        return;
       }
-
-      async function run() {
-        if (running) return;
-        running = true;
-        results = [];
-        let aborted = false;
-        for (const c of CASES) {
-          if (aborted) { results.push({ name: c.name, pass: false, note: 'skipped: the run before it did not finish' }); continue; }
-          const r = await runOne(c.input);
-          if (r.error) {
-            results.push({ name: c.name, pass: false, note: r.error });
-            if (/timed out/.test(r.error)) aborted = true;
-            continue;
-          }
-          const out = r.out;
-          const ok = sameMultiset(out, c.input) && sorted(out);
-          results.push({ name: c.name, pass: ok, note: ok ? '[' + out.join(', ') + ']' : (Array.isArray(out) ? '[' + out.join(', ') + '] is not a sorted copy of the input' : 'did not return an array') });
-        }
-        running = false;
-        paint();
-      }
-
-      function paint() {
-        const passed = results ? results.filter(r => r.pass).length : 0;
-        host.innerHTML =
-          '<label class="gd-label" for="gd-code">your function, in JavaScript</label>' +
-          '<textarea id="gd-code" class="gd-code" spellcheck="false" data-gd-code></textarea>' +
-          '<div class="gd-controls">' +
-            '<button class="btn sm primary" data-gd="run">Run the tests</button>' +
-            '<button class="btn sm" data-gd="reset">Reset the starter</button>' +
-            (results ? '<span class="gd-summary' + (passed === results.length ? ' all' : '') + '">' + passed + ' / ' + results.length + ' passed</span>' : '') +
-          '</div>' +
-          (results ? '<ul class="gd-results">' + results.map(r => '<li class="' + (r.pass ? 'pass' : 'fail') + '"><b>' + r.name + '</b><span>' + r.note + '</span></li>').join('') + '</ul>' : '') +
-          '<p class="gp-hint">your code runs in a worker with a 2 second limit, so a broken loop cannot freeze the page. That is a hang guard, not a security sandbox: only run your own code here. This grades JavaScript, because a static page has no C++ compiler and pretending otherwise would be a lie.</p>';
-
-        const ta = host.querySelector('[data-gd-code]');
-        ta.value = code;
-        ta.addEventListener('input', e => { code = e.target.value; });
-        host.querySelectorAll('[data-gd]').forEach(b => b.addEventListener('click', () => {
-          if (b.dataset.gd === 'run') run();
-          else { code = starter; results = null; paint(); }
-        }));
-      }
-
-      paint();
+      AutoGrade.UI.mount(host);
     }
-
-    return { mount, CASES, sameMultiset, sorted };
+    return { mount };
   })();
 
   return { Memory, Graph, Race, BigO, Hash, Break, Recursion, AVL, Exam, Grade, align, hex };

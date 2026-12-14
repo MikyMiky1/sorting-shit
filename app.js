@@ -242,8 +242,8 @@ const COST_LINES = {
     search: 'The questions that ask for a complexity are checked against the table on the Every cost page.',
   },
   'grade-lab': {
-    work: 'Your sort is timed and compared with the reference output, then checked for order and duplicates.',
-    search: 'The grader reports time, not big-O: a run that takes ten times longer on twice the data is the O(n squared) signature.',
+    work: 'Each problem is graded on three separate lines: the fixed cases, the time budget on a large input, and whether the structure you used fits the problem.',
+    search: 'The budget is what separates the approaches: O(n) finishes, O(n squared) does not, and the intended structure and its cost are shown only after you submit.',
   },
   '3d': {
     work: 'Search on this tree is O(log n) while it is balanced: one comparison per level, which is the depth you can count in the picture.',
@@ -703,13 +703,13 @@ const LAB_PAGES = {
     color: '#00C2FF',
     kicker: 'Explore · Autograder',
     title: 'Run it <em>against the tests</em>',
-    lead: 'Write a sort in JavaScript, run it against eight fixed cases plus the awkward ones (empty, single, duplicates, negatives), and see which pass. Your code runs in a worker with a two second limit so a broken loop cannot freeze the page.',
-    chips: ['JavaScript only', 'hidden cases', '2s limit'],
+    lead: 'Six problems, each a scenario rather than a title: a million IDs, the top ten scores, ten thousand range sums, brackets at scale, two sorted lists, a shortest path. Pick the structure, write it, and it is graded on three separate lines: right answers, the time budget on a large input, and whether the approach fits. JavaScript, Python and C++.',
+    chips: ['3 languages', '3-part grading', '2s limit'],
     mount: host => Labs.Grade.mount(host),
     blocks: [
-      { h: 'Why this is JavaScript and not C++', p: 'Compiling C++ in a browser needs a full compiler shipped as WebAssembly, which is megabytes of binary and a real project on its own. A static page cannot do it honestly, so this grades JavaScript and says so rather than pretending your C++ ran.' },
-      { h: 'What it actually checks', p: 'That the output is an array, that it contains exactly the values it was given, and that it is in order. That catches the classic mistakes: sorting into a new array but forgetting to return it, dropping duplicates, or sorting strings instead of numbers.' },
-      { h: 'What the worker is and is not', p: 'The worker exists so an infinite loop gets killed after two seconds instead of freezing your browser. It is not a security sandbox: the code still runs on your machine with your page. Only paste code you wrote yourself.' },
+      { h: 'Python is real, C++ is a subset, and both say so', p: 'Python runs on CPython compiled to WebAssembly, the real interpreter, loaded only when you pick Python. C++ runs on a subset interpreter written for this page: declarations, arrays, structs, functions, loops, cin and cout. It refuses templates, the STL containers, classes and pointers with a named reason instead of guessing, because code that passes here and then fails under g++ would be worse than no C++ at all. Every problem also has a JavaScript and a Python version, one click away.' },
+      { h: 'What the three lines mean', p: 'Right answers is the fixed cases, including the awkward ones. Time budget runs the same program on a large input and times it against a limit that only the right approach can meet: a list scanned per ID is O(n squared) and will not finish, a hash set will. Approach reads your code for the structure the problem is asking for, and says plainly when it cannot find it, even if the tests pass.' },
+      { h: 'What the worker is and is not', p: 'Each run happens in a worker so an infinite loop is killed after two seconds instead of freezing the page. It is not a security sandbox: the code still runs on your machine with your page. Only run code you wrote yourself.' },
     ],
   },
 };
@@ -1047,7 +1047,7 @@ function closeDrawer() {
 function printSheet() { window.print(); }
 
 async function downloadSingleFile() {
-  const files = ['styles.css', 'data.js', 'viz.js', 'questions.js', 'three3d.js', 'labs.js', 'app.js'];
+  const files = ['styles.css', 'data.js', 'viz.js', 'questions.js', 'three3d.js', 'cppsub.js', 'autograder.js', 'labs.js', 'app.js'];
   const get = async url => (await fetch(url, { cache: 'no-store' })).text();
   let out = await get('index.html');
   for (const f of files) {

@@ -447,18 +447,15 @@ const SHAPES = (() => {
     return [50 + r * Math.cos(a), 50 + r * Math.sin(a)];
   };
   const poly = (pts) => 'polygon(' + pts.map(p => p.map(v => Math.round(v * 10) / 10 + '%').join(' ')).join(',') + ')';
-  const ring = (n, fn) => { const out = []; for (let i = 0; i < 12; i++) out.push(fn(i * 360 / n % 360)); return out; };
-  const circle = []; for (let i = 0; i < 12; i++) circle.push(pt(50, 50, 50, i * 30));
-  const star = []; for (let i = 0; i < 12; i++) star.push(pt(50, 50, i % 2 ? 19 : 50, i * 30));
-  const spikes = []; for (let i = 0; i < 12; i++) spikes.push(pt(50, 50, i % 2 ? 30 : 50, i * 30 + 15));
-  // square, triangle and diamond built from 12 points along their edges
-  const edge = (a1, b1, a2, b2, per) => { const out = []; for (let i = 0; i < per; i++) { const t = i / per; out.push([a1 + (a2 - a1) * t, b1 + (b2 - b1) * t]); } return out; };
-  const square = [].concat(edge(0,0,100,0,3), edge(100,0,100,100,3), edge(100,100,0,100,3), edge(0,100,0,0,3));
-  const tri = [].concat(edge(50,2,98,98,4), edge(98,98,2,98,4), edge(2,98,50,2,4));
-  const diamond = [].concat(edge(50,2,98,50,3), edge(98,50,50,98,3), edge(50,98,2,50,3), edge(2,50,50,2,3));
-  const drop = []; for (let i = 0; i < 12; i++) { const a = i * 30; const r = a < 90 || a > 270 ? 34 : 50; drop.push(pt(50, 58, r, a)); }
-  drop[0] = [50, 2];
-  return [poly(circle), poly(square), poly(star), poly(tri), poly(spikes), poly(diamond), poly(drop)];
+  // every silhouette is soft: a circle, two blobs, a teardrop and an oval.
+  // no spikes, no triangles, nothing that reads as a speck.
+  const round = (fn) => { const out = []; for (let i = 0; i < 12; i++) out.push(pt(50, 50, fn(i * 30), i * 30)); return out; };
+  const circle = round(() => 50);
+  const blobA = round(a => 50 + 7 * Math.sin((a * Math.PI / 180) * 3));
+  const blobB = round(a => 48 + 6 * Math.cos((a * Math.PI / 180) * 4));
+  const oval = round(a => 50 - 12 * Math.abs(Math.cos((a * Math.PI / 180))));
+  // nothing pointed: the teardrop was the last one with a tip, so it is gone
+  return [poly(circle), poly(blobA), poly(blobB), poly(oval)];
 })();
 
 /* one morph per beat, for every shape at once: they change together,
@@ -520,11 +517,11 @@ const DROPS = { raf: 0, bodies: [], ctx: null, canvas: null, w: 0, h: 0, last: 0
 const DROP_COLOURS = ['#ff2d95', '#2ae0ff', '#ffd83d', '#ff7a1a', '#3ddc84', '#8b5cf6'];
 
 function spawnDrop(b, atTop) {
-  b.r = 5 + Math.random() * 6;
+  b.r = 8 + Math.random() * 6;
   b.x = b.r + Math.random() * Math.max(40, (DROPS.w || 360) - b.r * 2);
   b.y = atTop ? -b.r - Math.random() * 120 : -b.r - Math.random() * (DROPS.h || 600) * 0.9;
-  b.vx = (Math.random() - 0.5) * 34;
-  b.vy = 20 + Math.random() * 70;
+  b.vx = (Math.random() - 0.5) * 16;
+  b.vy = 6 + Math.random() * 14;
   b.sx = 1; b.sy = 1;
   b.phase = Math.random() * 6.28;
   b.a = 0.3 + Math.random() * 0.28;
@@ -578,10 +575,13 @@ function stepDrops(now) {
   DROPS.last = now;
   DROPS.t += dt;
   const w = DROPS.w, h = DROPS.h, bodies = DROPS.bodies;
-  const G = 620;                              // soft, slow, background weight
+  const G = 34;                               // barely pulls: a slow drift
+  const TERMINAL = 46;                        // never faster than this
 
   for (const b of bodies) {
     b.vy += G * dt;
+    if (b.vy > TERMINAL) b.vy = TERMINAL;
+    b.vx *= 1 - Math.min(0.9, dt * 0.5);      // the drift dies away slowly
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.sx += (1 - b.sx) * Math.min(1, dt * 8);
@@ -642,7 +642,7 @@ function drawBlob(ctx, b, t) {
 }
 
 function seedDrips() {
-  seedLayer(document.querySelector('.drips'), 8, { fall: [10, 22], drop: [3.4, 6.8], size: [4, 7] });
+  seedLayer(document.querySelector('.drips'), 6, { fall: [12, 24], drop: [4.5, 8], size: [7, 11] });
 }
 
 /* the thin strip under the bar on every page: one shape per element,
@@ -658,7 +658,7 @@ function seedLayer(layer, n, opt) {
     const size = sz[0] + Math.round(Math.random() * (sz[1] - sz[0]));
     s.style.left = (Math.random() * 97 + 1.5).toFixed(2) + '%';
     s.style.width = size + 'px';
-    s.style.height = (size * (1.4 + Math.random() * 1.4)).toFixed(1) + 'px';
+    s.style.height = (size * (1.0 + Math.random() * 0.45)).toFixed(1) + 'px';
     s.style.background = DRIP_COLOURS[i % DRIP_COLOURS.length];
     s.style.setProperty('--fall', Math.round(fall[0] + Math.random() * (fall[1] - fall[0])) + 'px');
     s.style.setProperty('--dur', (drop[0] + Math.random() * (drop[1] - drop[0])).toFixed(2) + 's');

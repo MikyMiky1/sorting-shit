@@ -105,6 +105,7 @@ function renderNav(filter) {
   const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
   const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
   const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#4f46e5;--c-on:#FFF6E8"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
+  const exploreLink = `<div class="rail-group"><h2>Explore</h2><a href="#/3d" data-nav="3d" style="--c:#8b5cf6;--c-on:#FFF6E8"><span class="dot" style="--c:#8b5cf6"></span>3D explorer</a></div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));
@@ -121,7 +122,7 @@ function renderNav(filter) {
       ${ICON.search}
       <input id="railFilter" type="search" placeholder="Filter topics" aria-label="Filter topics" value="${q ? esc(q) : ''}">
     </div>
-    ${progress}${homeLink}${groups}${empty}`;
+    ${progress}${homeLink}${exploreLink}${groups}${empty}`;
 
   const input = $('#railFilter');
   if (input) {
@@ -141,8 +142,12 @@ function vizBlock(topic) {
   if (!topic.viz) return '';
   const frames = Viz.framesFor(topic.viz);
   if (!frames || !frames.length) return '';
+  const algo = topic.viz.algo;
+  const demo = (topic.viz.input || []).join(', ');
+  const wantsTarget = algo === 'linearSearch' || algo === 'binarySearch';
+  const idSafe = 'cust-' + algo;
   return `
-  <div class="panel viz" data-viz="${topic.viz.algo}">
+  <div class="panel viz" data-viz="${algo}">
     <div class="panel-head">
       <div class="panel-title">Step through it</div>
       <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
@@ -160,6 +165,19 @@ function vizBlock(topic) {
       <button class="btn sm" data-v="reset" aria-label="Reset">${Viz.ICON.reset}</button>
       <div class="viz-caption"></div>
     </div>
+    <form class="viz-custom" data-custom novalidate>
+      <div class="viz-custom-row">
+        <label class="viz-custom-label" for="${idSafe}">Your own numbers</label>
+        <input id="${idSafe}" class="viz-custom-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+               placeholder="${demo}" data-custom-input aria-describedby="${idSafe}-msg">
+        ${wantsTarget ? `<label class="viz-custom-find">find
+          <input type="number" min="0" max="999" inputmode="numeric" value="${topic.viz.target}" data-custom-target aria-label="The number to search for">
+        </label>` : ''}
+        <button class="btn sm primary" type="submit">Use mine</button>
+        <button class="btn sm" type="button" data-custom-reset>Example</button>
+      </div>
+      <p class="viz-custom-msg" id="${idSafe}-msg" data-custom-msg role="status" aria-live="polite"></p>
+    </form>
   </div>`;
 }
 
@@ -168,18 +186,27 @@ function mountVizs(root) {
     const id = panel.dataset.viz;
     const topic = TOPICS.find(t => t.viz && t.viz.algo === id);
     if (!topic) return;
-    const frames = Viz.framesFor(topic.viz);
     const stage = $('[data-stage]', panel);
     const bar = $('.viz-bar', panel);
     const stats = $('[data-stats]', panel);
-    panel._frames = frames;
-    panel._topic = topic.id;
-    const player = Viz.Player(stage, bar, stats, frames, topic.viz.type);
-    player.paint();
-    $('[data-v="play"]', panel).addEventListener('click', () => player.play());
-    $('[data-v="prev"]', panel).addEventListener('click', () => player.prev());
-    $('[data-v="next"]', panel).addEventListener('click', () => player.next());
-    $('[data-v="reset"]', panel).addEventListener('click', () => player.reset());
+    let speed = 700;
+
+    const build = viz => {
+      if (panel._player) panel._player.destroy();
+      const frames = Viz.framesFor(viz);
+      const player = Viz.Player(stage, bar, stats, frames, viz.type);
+      player.setSpeed(speed);
+      player.paint();
+      panel._frames = frames;
+      panel._player = player;
+    };
+    build(topic.viz);
+
+    $('[data-v="play"]', panel).addEventListener('click', () => panel._player.play());
+    $('[data-v="prev"]', panel).addEventListener('click', () => panel._player.prev());
+    $('[data-v="next"]', panel).addEventListener('click', () => panel._player.next());
+    $('[data-v="reset"]', panel).addEventListener('click', () => panel._player.reset());
+
     const sp = $('[data-speed]', panel);
     if (sp) {
       const paintSlider = () => {
@@ -190,10 +217,38 @@ function mountVizs(root) {
       paintSlider();
       sp.addEventListener('input', e => {
         paintSlider();
-        player.setSpeed(1300 - Number(e.target.value));
+        speed = 1300 - Number(e.target.value);
+        if (panel._player) panel._player.setSpeed(speed);
       });
     }
-    panel._player = player;
+
+    const form = $('[data-custom]', panel);
+    if (form) {
+      const input = $('[data-custom-input]', form);
+      const tEl = $('[data-custom-target]', form);
+      const msg = $('[data-custom-msg]', form);
+      const say = (text, ok) => {
+        msg.textContent = text;
+        msg.className = 'viz-custom-msg ' + (ok ? 'ok' : 'bad');
+        input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      };
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const res = Viz.parseList(input.value, { algo: topic.viz.algo, target: tEl ? tEl.value : null });
+        if (!res.ok) { say(res.error, false); return; }
+        build(Object.assign({}, topic.viz, { input: res.values, target: res.target }));
+        input.value = res.values.join(', ');
+        if (tEl && res.target != null) tEl.value = res.target;
+        say(res.note, true);
+      });
+      const back = $('[data-custom-reset]', form);
+      if (back) back.addEventListener('click', () => {
+        build(topic.viz);
+        input.value = '';
+        if (tEl) tEl.value = topic.viz.target;
+        say('Back to the built-in example.', true);
+      });
+    }
   });
 }
 
@@ -286,6 +341,67 @@ function topicHTML(topic) {
   </article>`;
 }
 
+/* ---------- 3D explorer ---------- */
+function threeDHTML() {
+  return `
+  <article style="--accent:#8b5cf6;--accent-2:#00d9ff;--accent-on:#FFF6E8">
+    <header class="view-head">
+      <div class="kicker">Explore · 3D</div>
+      <h1 tabindex="-1">The tree, <em>in space</em></h1>
+      <p class="lead">The binary search tree from the trees page, built out in three dimensions. Every node sits at a real 3D point, each depth level is its own ring, and the camera is a perspective camera you fly yourself. Nothing here is a flat box with a shadow painted on it: move the camera and the nodes move the way real objects move.</p>
+      <div class="chiprow">
+        <span class="chip mono">perspective</span>
+        <span class="chip mono">W A S D</span>
+        <span class="chip mono">drag to orbit</span>
+        <span class="chip mono">node jump</span>
+      </div>
+    </header>
+
+    <div class="panel three-panel">
+      <div class="panel-head">
+        <div class="panel-title">Fly the tree</div>
+        <div class="panel-sub">drag to orbit · scroll or pinch to zoom · W A S D or arrows to fly · [ ] to jump nodes</div>
+      </div>
+      <div id="threeHost" class="three-host"></div>
+    </div>
+
+    <div class="blocks">
+      <div class="block">
+        <h3>What you are looking at</h3>
+        <p>Nine values inserted into a binary search tree: <b>50</b> at the top, then 30 and 70, then their children, down to 35 and 65 at the bottom. Each value became a node at a fixed point in 3D space. The rings on the floor are the depth levels: one ring per level, and the ring gets wider the deeper you go. The lines are parent-to-child edges. The camera is a real perspective camera, so nodes further from you are drawn smaller and the edges converge the way they would on a photograph.</p>
+      </div>
+      <div class="block">
+        <h3>Why it is shaped like this</h3>
+        <p>A tree has two coordinates that matter: how deep a node is, and where it sits in sorted order. Depth is the vertical axis, so going down a level means going one ring out. The order around each ring is sorted order, which is why the whole thing reads as a spiral: in-order traversal walks around the cone from the inside out.</p>
+        <p>That shape is also a picture of the tree's cost. A balanced tree of nine values is three levels deep and looks short and wide. Insert the same values in sorted order and the tree becomes a chain, one node per ring, and the cone turns into a long spike: that is the O(n) degenerate case you are expected to recognise in an exam.</p>
+      </div>
+      <div class="block">
+        <h3>What each control does</h3>
+        <ul>
+          <li><b>W A S D</b> or the <b>arrow keys</b>: fly forward, back, left and right. Hold a key and the camera keeps moving.</li>
+          <li><b>Q</b> and <b>E</b>: drop and rise. The buttons under the scene do the same thing on a phone.</li>
+          <li><b>Drag</b>: orbit. Drag left or right to swing around the tree, up or down to look from above or below.</li>
+          <li><b>Scroll</b> or <b>pinch</b>: move along the direction you are looking, which is the zoom.</li>
+          <li><b>[</b> and <b>]</b>, or the buttons under the scene: jump to the previous or next node in sorted order. The camera flies to that node and the panel below explains it.</li>
+          <li><b>Home</b>: jump back to the root. <b>R</b>: put the camera back where it started.</li>
+        </ul>
+        <p>The readout on the scene shows where the camera is (x, y, z), which way it faces, and which node is in focus.</p>
+      </div>
+      <div class="block">
+        <h3>Why 3D and not a picture</h3>
+        <p>On the flat trees page you see the shape of the tree but you cannot see how the levels sit relative to each other, and a deep tree gets squashed to fit the width. Here the depth axis is real space: a chain of ten nodes is visibly longer than a balanced tree of ten, and you can stand under it and look up. Rotating is the part that makes it click, because a tree that looks balanced from the front can be lopsided from the side.</p>
+      </div>
+    </div>
+
+    <div class="callout tip">${ICON.tip}<div>Focus a node with <b>[</b> and <b>]</b> and read the panel under the scene. It gives the depth, the children, and the exact path from the root, which is the trace you write in an exam.</div></div>
+
+    <div class="pager">
+      <a href="#/trees"><div class="dir">Related</div><div class="t">Binary search tree and traversals</div></a>
+      <a class="next" href="#/graphs"><div class="dir">Related</div><div class="t">Graphs and BFS</div></a>
+    </div>
+  </article>`;
+}
+
 /* ---------- home ---------- */
 function homeHTML() {
   const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
@@ -349,17 +465,21 @@ let current = 'home';
 function route() {
   const id = (location.hash.replace(/^#\/?/, '') || 'home').trim();
   const topic = TOPICS.find(t => t.id === id);
-  const view = topic ? topic.id : 'home';
+  const view = id === '3d' ? '3d' : (topic ? topic.id : 'home');
   current = view;
   const main = $('#view');
+  if (typeof ThreeD !== 'undefined' && ThreeD.stop) ThreeD.stop();
 
   if (view === 'home') main.innerHTML = homeHTML();
+  else if (view === '3d') main.innerHTML = threeDHTML();
   else main.innerHTML = topicHTML(topic);
+  document.body.dataset.view = view;
   document.body.classList.toggle('has-hero', view === 'home');
   if (view === 'home') { paintWave(); requestAnimationFrame(paintWave); }
 
   mountVizs(main);
   wire(main);
+  if (view === '3d' && typeof ThreeD !== 'undefined') ThreeD.mount($('#threeHost', main));
 
   $$('#rail a[data-nav]').forEach(a => {
     if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');

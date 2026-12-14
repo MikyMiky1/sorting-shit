@@ -393,8 +393,26 @@ const Viz = (function () {
     return `<div class="bars">${fr.arr.map((v, i) => {
       const cls = (fr.hi && fr.hi[i]) ? fr.hi[i] : '';
       const h = Math.max(12, Math.round((v / max) * 165));
-      return `<div class="vbar ${cls}" style="height:${h}px"><span>${v}</span></div>`;
+      return `<div class="vbar ${cls}" style="height:${h}px;--i:${i}"><span>${v}</span></div>`;
     }).join('')}</div>`;
+  }
+
+  /* Bars are updated in place so heights can animate between steps. */
+  function updateBars(stage, fr) {
+    const max = Math.max(...fr.arr, 1);
+    let wrap = stage.querySelector('.bars');
+    if (!wrap || wrap.children.length !== fr.arr.length) {
+      stage.innerHTML = renderBars(fr);
+      return;
+    }
+    Array.from(wrap.children).forEach((bar, i) => {
+      const cls = 'vbar ' + ((fr.hi && fr.hi[i]) ? fr.hi[i] : '');
+      if (bar.className !== cls.trim()) bar.className = cls.trim();
+      const h = Math.max(12, Math.round((fr.arr[i] / max) * 165)) + 'px';
+      if (bar.style.height !== h) bar.style.height = h;
+      const label = bar.querySelector('span');
+      if (label && label.textContent !== String(fr.arr[i])) label.textContent = fr.arr[i];
+    });
   }
 
   function renderCells(fr) {
@@ -468,7 +486,8 @@ const Viz = (function () {
 
     function paint() {
       const fr = frames[i];
-      stage.innerHTML = draw(fr);
+      if (type === 'bars') updateBars(stage, fr);
+      else stage.innerHTML = draw(fr);
       const capEl = barEl.querySelector('.viz-caption');
       if (capEl) capEl.textContent = fr.cap || '';
       if (statEl) {
@@ -515,5 +534,5 @@ const Viz = (function () {
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
   };
 
-  return { framesFor, Player, ICON, RENDER };
+  return { framesFor, Player, ICON, RENDER, updateBars };
 })();

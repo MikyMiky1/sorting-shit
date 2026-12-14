@@ -1430,3 +1430,7 @@ nav.rail a[aria-current="page"] { background: var(--c, var(--accent)); }
 .study-row { display: flex; align-items: center; gap: 12px; margin: 26px 0 6px; flex-wrap: wrap; }
 .study-btn.on { background: var(--green); color: #111014; }
 .study-note { font-size: 11.5px; color: var(--fg-3); }
+
+/* --- active rail item: keep the section colour readable ----- */
+[data-theme="light"] nav.rail a[aria-current="page"],
+nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(--c, var(--accent)); }

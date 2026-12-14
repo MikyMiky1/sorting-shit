@@ -788,18 +788,9 @@ tbody tr:hover td { background: var(--surface); }
 }
 [data-theme="light"] .bar { background: #111014; }
 
-.bar::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: calc(var(--edge) * -1);
-  height: 16px; pointer-events: none;
-  background:
-    radial-gradient(ellipse 9px 16px at 8% 0, var(--magenta) 99%, transparent 100%),
-    radial-gradient(ellipse 6px 11px at 22% 0, var(--yellow) 99%, transparent 100%),
-    radial-gradient(ellipse 8px 19px at 41% 0, var(--cyan) 99%, transparent 100%),
-    radial-gradient(ellipse 5px 9px at 58% 0, var(--magenta) 99%, transparent 100%),
-    radial-gradient(ellipse 10px 14px at 74% 0, var(--orange) 99%, transparent 100%),
-    radial-gradient(ellipse 6px 12px at 89% 0, var(--yellow) 99%, transparent 100%);
-}
+/* The drip edge under the top bar was a row of six fixed shapes hanging
+   below it: static decoration, the same on every page. Removed. */
+.bar::after { content: none; display: none; }
 
 .brand-name { font-weight: 900; letter-spacing: -.04em; text-transform: uppercase; font-size: 17px; color: var(--paper); }
 .brand-sub {

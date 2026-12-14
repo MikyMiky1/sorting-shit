@@ -5,13 +5,13 @@
    ============================================================ */
 
 const GROUPS = [
-  { id: 'foundations', label: 'Foundations',              color: '#6366f1' },
-  { id: 'searching',   label: 'Searching',                color: '#22d3ee' },
-  { id: 'sorting',     label: 'Sorting',                  color: '#f59e0b' },
-  { id: 'lists',       label: 'Linked lists',             color: '#10b981' },
-  { id: 'linear',      label: 'Stacks, queues, hashing',  color: '#a855f7' },
-  { id: 'nonlinear',   label: 'Trees and graphs',         color: '#f43f5e' },
-  { id: 'reference',   label: 'Reference',                color: '#8b93a7' },
+  { id: 'foundations', label: 'Foundations',              color: '#FF1F8F' },
+  { id: 'searching',   label: 'Searching',                color: '#00C2FF' },
+  { id: 'sorting',     label: 'Sorting',                  color: '#FF9E00' },
+  { id: 'lists',       label: 'Linked lists',             color: '#00B368' },
+  { id: 'linear',      label: 'Stacks, queues, hashing',  color: '#8B5CF6' },
+  { id: 'nonlinear',   label: 'Trees and graphs',         color: '#FF4D3D' },
+  { id: 'reference',   label: 'Reference',                color: '#7A6A5A' },
 ];
 
 const TOPICS = [

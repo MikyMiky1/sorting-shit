@@ -308,6 +308,17 @@ function homeHTML() {
   return `
   <div style="--accent:var(--brand);--accent-2:var(--brand-2)">
     <section class="hero">
+      <svg class="hero-wave" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs><clipPath id="waveclip"><path d="M0 0 H1200 V104 C 1040 148 900 76 748 106 C 596 136 452 88 300 116 C 150 144 62 96 0 118 Z"/></clipPath></defs>
+        <g clip-path="url(#waveclip)">
+          <rect x="0" y="0" width="312" height="170" fill="#ff2d95"/>
+          <rect x="312" y="0" width="216" height="170" fill="#2ae0ff"/>
+          <rect x="528" y="0" width="324" height="170" fill="#ffd83d"/>
+          <rect x="852" y="0" width="348" height="170" fill="#ff7a1a"/>
+        </g>
+        <path d="M0 0 H1200 V104 C 1040 148 900 76 748 106 C 596 136 452 88 300 116 C 150 144 62 96 0 118" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+      <div class="hero-drips" aria-hidden="true"></div>
       <div class="hero-tag"><i></i>Built for CF216 · Data Structures</div>
       <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
       <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
@@ -353,9 +364,11 @@ function route() {
 
   if (view === 'home') main.innerHTML = homeHTML();
   else main.innerHTML = topicHTML(topic);
+  document.body.classList.toggle('has-hero', view === 'home');
 
   mountVizs(main);
   wire(main);
+  seedLayer(document.querySelector('.hero-drips'), 18, { fall: [56, 90], drop: [3.2, 7.4], stagger: 30, size: [6, 12] });
 
   $$('#rail a[data-nav]').forEach(a => {
     if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
@@ -433,8 +446,100 @@ function closeDrawer() {
 }
 
 /* ---------- boot ---------- */
+const DRIP_COLOURS = ['#ff2d95', '#ffd83d', '#2ae0ff', '#ff7a1a', '#00d47a', '#9b6bff'];
+
+/* --- the shape set: every silhouette is a 12-point polygon so the
+   browser can interpolate cleanly between any two of them -------- */
+const SHAPES = (() => {
+  const pt = (cx, cy, r, deg) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [50 + r * Math.cos(a), 50 + r * Math.sin(a)];
+  };
+  const poly = (pts) => 'polygon(' + pts.map(p => p.map(v => Math.round(v * 10) / 10 + '%').join(' ')).join(',') + ')';
+  const ring = (n, fn) => { const out = []; for (let i = 0; i < 12; i++) out.push(fn(i * 360 / n % 360)); return out; };
+  const circle = []; for (let i = 0; i < 12; i++) circle.push(pt(50, 50, 50, i * 30));
+  const star = []; for (let i = 0; i < 12; i++) star.push(pt(50, 50, i % 2 ? 19 : 50, i * 30));
+  const spikes = []; for (let i = 0; i < 12; i++) spikes.push(pt(50, 50, i % 2 ? 30 : 50, i * 30 + 15));
+  // square, triangle and diamond built from 12 points along their edges
+  const edge = (a1, b1, a2, b2, per) => { const out = []; for (let i = 0; i < per; i++) { const t = i / per; out.push([a1 + (a2 - a1) * t, b1 + (b2 - b1) * t]); } return out; };
+  const square = [].concat(edge(0,0,100,0,3), edge(100,0,100,100,3), edge(100,100,0,100,3), edge(0,100,0,0,3));
+  const tri = [].concat(edge(50,2,98,98,4), edge(98,98,2,98,4), edge(2,98,50,2,4));
+  const diamond = [].concat(edge(50,2,98,50,3), edge(98,50,50,98,3), edge(50,98,2,50,3), edge(2,50,50,2,3));
+  const drop = []; for (let i = 0; i < 12; i++) { const a = i * 30; const r = a < 90 || a > 270 ? 34 : 50; drop.push(pt(50, 58, r, a)); }
+  drop[0] = [50, 2];
+  return [poly(circle), poly(square), poly(star), poly(tri), poly(spikes), poly(diamond), poly(drop)];
+})();
+
+/* one morph per beat, for every shape at once: they change together,
+   each rotating on to a different silhouette so the field stays mixed */
+function startShapeBeat() {
+  if (window.__shapeTimer) return;
+  const beat = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.drips span, .hero-drips span').forEach(s => {
+      const next = (Number(s.dataset.shape || 0) + 1) % SHAPES.length;
+      s.dataset.shape = String(next);
+      s.style.clipPath = SHAPES[next];
+    });
+  };
+  window.__shapeTimer = setInterval(beat, 3400);
+}
+
+function seedDrips() {
+  seedLayer(document.querySelector('.drips'), 20, { fall: [24, 40], drop: [2.6, 6.4], size: [5, 9] });
+  // the hero ones hang off the wave's own edge, in whatever room is left
+  // between the wave and the first line of text, so they never cross it
+  const hero = document.querySelector('.hero');
+  const wave = document.querySelector('.hero-wave');
+  const layer = document.querySelector('.hero-drips');
+  let fall = [40, 70];
+  if (hero && wave && layer) {
+    const kicker = hero.querySelector('.kicker, h1');
+    const hTop = hero.getBoundingClientRect().top;
+    const edge = wave.getBoundingClientRect().bottom - hTop - 30;
+    const textTop = kicker ? kicker.getBoundingClientRect().top - hTop : edge + 80;
+    layer.style.top = Math.max(40, Math.round(edge)) + 'px';
+    const room = Math.max(26, Math.round(textTop - edge - 14));
+    fall = [Math.round(room * 0.45), room];
+    layer.style.height = room + 16 + 'px';
+    layer.style.overflow = 'hidden';
+  }
+  seedLayer(layer, 18, { fall, drop: [3.2, 7.4], stagger: 26, size: [6, 12] });
+}
+
+/* each shape gets its own fall cycle, sway and morph, all out of phase,
+   so nothing ever lines up and the field is always moving */
+function seedLayer(layer, n, opt) {
+  if (!layer || layer.children.length) return;
+  opt = opt || {};
+  const fall = opt.fall || [40, 60];
+  const drop = opt.drop || [3, 6];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    const sz = opt.size || [5, 11];
+    const size = sz[0] + Math.round(Math.random() * (sz[1] - sz[0]));
+    s.style.left = (Math.random() * 97 + 1.5).toFixed(2) + '%';
+    s.style.width = size + 'px';
+    s.style.height = (size * (1.5 + Math.random() * 1.6)).toFixed(1) + 'px';
+    s.style.background = DRIP_COLOURS[i % DRIP_COLOURS.length];
+    s.style.setProperty('--fall', Math.round(fall[0] + Math.random() * (fall[1] - fall[0])) + 'px');
+    s.style.setProperty('--dur', (drop[0] + Math.random() * (drop[1] - drop[0])).toFixed(2) + 's');
+    s.style.setProperty('--delay', (-Math.random() * 8).toFixed(2) + 's');
+    s.style.setProperty('--sway', (2.5 + Math.random() * 4.5).toFixed(2) + 'deg');
+    s.style.setProperty('--swaydur', (2.2 + Math.random() * 2.6).toFixed(2) + 's');
+    s.style.setProperty('--swaydelay', (-Math.random() * 4).toFixed(2) + 's');
+    s.dataset.shape = String(i % SHAPES.length);
+    s.style.clipPath = SHAPES[i % SHAPES.length];
+    if (opt.stagger) s.style.top = (Math.random() * opt.stagger).toFixed(0) + 'px';
+    layer.appendChild(s);
+  }
+}
+
+
 function boot() {
   initTheme();
+  seedDrips();
+  startShapeBeat();
   renderNav('');
   route();
 

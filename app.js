@@ -866,6 +866,29 @@ function homeHTML() {
 
 /* ---------- sound ---------- */
 /* Comparison and swap beeps. Off until asked for, remembered in this browser. */
+/* A short burst of the site's own colours, for the moment something is right.
+   Plain DOM and CSS, no canvas, and nothing at all when motion is reduced. */
+function burst(x, y) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colours = ['#ff2d95', '#ffd83d', '#2ae0ff', '#ff7a1a', '#3ddc84'];
+  const host = document.createElement('div');
+  host.className = 'burst';
+  host.setAttribute('aria-hidden', 'true');
+  host.style.left = (x || window.innerWidth / 2) + 'px';
+  host.style.top = (y || window.innerHeight / 2) + 'px';
+  for (let i = 0; i < 10; i++) {
+    const bit = document.createElement('i');
+    const a = (i / 10) * Math.PI * 2;
+    bit.style.setProperty('--dx', Math.cos(a) * (26 + (i % 3) * 10) + 'px');
+    bit.style.setProperty('--dy', Math.sin(a) * (26 + (i % 3) * 10) + 'px');
+    bit.style.background = colours[i % colours.length];
+    bit.style.animationDelay = (i % 4) * 12 + 'ms';
+    host.appendChild(bit);
+  }
+  document.body.appendChild(host);
+  setTimeout(() => host.remove(), 760);
+}
+
 const Sound = (function () {
   const KEY = 'datalab-sound';
   let ctx = null, on = false;
@@ -1394,9 +1417,25 @@ function boot() {
 
   window.addEventListener('hashchange', route);
 
+  /* Theme switch, two clocks.
+     The idea is the one the reel calls ease without / ease within: the large
+     surfaces cross over on a slow ease-out, while the borders, the accent and
+     the type switch on a quick ease-in-out, so the page changes colour without
+     everything arriving at once. Falls back to an instant swap when the browser
+     prefers reduced motion. */
   $('#themeBtn').addEventListener('click', () => {
-    const now = document.documentElement.getAttribute('data-theme');
-    applyTheme(now === 'light' ? 'dark' : 'light');
+    const root = document.documentElement;
+    const now = root.getAttribute('data-theme');
+    const next = now === 'light' ? 'dark' : 'light';
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { applyTheme(next); return; }
+    root.classList.add('theme-swap');
+    // the wipe starts from the button that was pressed
+    const btn = $('#themeBtn').getBoundingClientRect();
+    root.style.setProperty('--swap-x', Math.round(btn.left + btn.width / 2) + 'px');
+    root.style.setProperty('--swap-y', Math.round(btn.top + btn.height / 2) + 'px');
+    applyTheme(next);
+    setTimeout(() => root.classList.remove('theme-swap'), 460);
   });
 
   const menuBtn = $('#menuBtn');

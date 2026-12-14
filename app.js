@@ -7,6 +7,22 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
 const THEME_KEY = 'datalab-theme';
+const DONE_KEY = 'datalab-done';
+
+function getDone() {
+  try { return JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); } catch (e) { return []; }
+}
+function setDone(ids) {
+  try { localStorage.setItem(DONE_KEY, JSON.stringify(ids)); } catch (e) {}
+}
+function isDone(id) { return getDone().indexOf(id) !== -1; }
+function toggleDone(id) {
+  const ids = getDone();
+  const at = ids.indexOf(id);
+  if (at === -1) ids.push(id); else ids.splice(at, 1);
+  setDone(ids);
+  return at === -1;
+}
 const LAST_KEY = 'datalab-last';
 
 const ICON = {
@@ -42,7 +58,23 @@ const TYPES = ['std', 'vector', 'string', 'cout', 'cin', 'endl', 'Node', 'DNode'
 
 function esc(s) { return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
 
-function highlight(src) {
+const PY_KEYWORDS = ['def', 'class', 'return', 'if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'None', 'True', 'False', 'import', 'from', 'with', 'as', 'break', 'continue', 'pass', 'len', 'range', 'self', 'print', 'lambda', 'yield', 'global'];
+const PY_TYPES = ['list', 'dict', 'set', 'int', 'str', 'float', 'bool', 'tuple'];
+
+function highlight(src, lang) {
+  if (lang === 'py') {
+    return esc(src)
+      .replace(/(#[^\n]*)/g, '<span class="c">$1</span>')
+      .replace(/('[^'\n]*'|"[^"\n]*")/g, '<span class="s">$1</span>')
+      .replace(/\b(\d+)\b/g, '<span class="n">$1</span>')
+      .replace(new RegExp('\\b(' + PY_TYPES.join('|') + ')\\b', 'g'), '<span class="t">$1</span>')
+      .replace(new RegExp('\\b(' + PY_KEYWORDS.join('|') + ')\\b', 'g'), '<span class="k">$1</span>');
+  }
+  if (lang === 'pseudo') {
+    return esc(src)
+      .replace(/(\/\/[^\n]*)/g, '<span class="c">$1</span>')
+      .replace(new RegExp('\\b(' + ['if', 'else', 'for', 'while', 'return', 'end', 'repeat', 'until', 'each', 'in', 'do', 'then', 'and', 'or', 'not'].join('|') + ')\\b', 'g'), '<span class="k">$1</span>');
+  }
   return esc(src)
     .replace(/(\/\/[^\n]*)/g, '<span class="c">$1</span>')
     .replace(/(&quot;|")([^"\n]*)\1/g, '<span class="s">$1$2$1</span>')
@@ -55,16 +87,31 @@ function highlight(src) {
 function renderNav(filter) {
   const rail = $('#rail');
   const q = (filter || '').trim().toLowerCase();
-  const match = t => !q || t.label.toLowerCase().includes(q) || t.title.replace(/<[^>]+>/g, '').toLowerCase().includes(q) || (t.kicker || '').toLowerCase().includes(q);
+  const haystack = t => {
+    if (!t._hay) {
+      const bits = [t.label, t.title.replace(/<[^>]+>/g, ''), t.kicker, t.lead, (t.chips || []).join(' ')];
+      (t.blocks || []).forEach(b => { bits.push(b.h, b.p || ''); (b.list || []).forEach(li => bits.push(li)); });
+      if (t.callout) bits.push(t.callout.text || '');
+      if (t.facts) { bits.push((t.facts.head || []).join(' ')); (t.facts.rows || []).forEach(r => bits.push(r.join(' '))); }
+      if (t.code) { bits.push(t.code.src || ''); (t.code.more || []).forEach(m => bits.push(m.src || '')); }
+      t._hay = bits.join(' ').toLowerCase();
+    }
+    return t._hay;
+  };
+  const match = t => !q || haystack(t).includes(q);
 
+  const done = getDone();
+  const totalTopics = TOPICS.filter(t => t.id !== 'home').length;
+  const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
+  const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
   const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#6366f1"><span class="dot" style="--c:#6366f1"></span>Overview</a></div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));
     if (!items.length) return '';
     return `<div class="rail-group"><h2>${g.label}</h2>${items.map(t => `
-      <a href="#/${t.id}" data-nav="${t.id}" style="--c:${g.color}">
-        <span class="dot" style="--c:${g.color}"></span>${t.label}
+      <a href="#/${t.id}" data-nav="${t.id}" class="${done.indexOf(t.id) !== -1 ? 'done' : ''}" style="--c:${g.color};--c-on:${g.on}">
+        <span class="dot" style="--c:${g.color}"></span>${t.label}${done.indexOf(t.id) !== -1 ? '<span class="tick" aria-label="studied">✓</span>' : ''}
       </a>`).join('')}</div>`;
   }).join('');
 
@@ -74,7 +121,7 @@ function renderNav(filter) {
       ${ICON.search}
       <input id="railFilter" type="search" placeholder="Filter topics" aria-label="Filter topics" value="${q ? esc(q) : ''}">
     </div>
-    ${homeLink}${groups}${empty}`;
+    ${progress}${homeLink}${groups}${empty}`;
 
   const input = $('#railFilter');
   if (input) {
@@ -125,6 +172,8 @@ function mountVizs(root) {
     const stage = $('[data-stage]', panel);
     const bar = $('.viz-bar', panel);
     const stats = $('[data-stats]', panel);
+    panel._frames = frames;
+    panel._topic = topic.id;
     const player = Viz.Player(stage, bar, stats, frames, topic.viz.type);
     player.paint();
     $('[data-v="play"]', panel).addEventListener('click', () => player.play());
@@ -155,9 +204,20 @@ function calloutHTML(c) {
 
 function codeHTML(code) {
   if (!code) return '';
+  const variants = [{ label: 'C++', title: code.title, src: code.src, lang: 'cpp' }].concat(code.more || []);
+  if (variants.length === 1) {
+    return `<div class="code">
+    <div class="code-head"><span class="code-file">${code.title}</span><button class="btn sm" data-copy>${ICON.copy}Copy</button></div>
+    <div class="code-pane on" data-code-pane="0"><pre><code>${highlight(code.src, 'cpp')}</code></pre></div>
+  </div>`;
+  }
   return `<div class="code">
-    <div class="code-head"><span>${code.title}</span><button class="btn sm" data-copy>${ICON.copy}Copy</button></div>
-    <pre><code>${highlight(code.src)}</code></pre>
+    <div class="code-head">
+      <span class="code-file">${variants[0].title}</span>
+      <div class="code-tabs">${variants.map((v, i) => `<button class="code-tab${i === 0 ? ' on' : ''}" data-code-tab="${i}" data-title="${v.title}">${v.label}</button>`).join('')}</div>
+      <button class="btn sm" data-copy>${ICON.copy}Copy</button>
+    </div>
+    ${variants.map((v, i) => `<div class="code-pane${i === 0 ? ' on' : ''}" data-code-pane="${i}"><pre><code>${highlight(v.src, v.lang || 'cpp')}</code></pre></div>`).join('')}
   </div>`;
 }
 
@@ -192,7 +252,7 @@ function pagerHTML(topic) {
 function topicHTML(topic) {
   const g = groupOf(topic);
   return `
-  <article style="--accent:${g.color};--accent-2:${g.color}">
+  <article style="--accent:${g.color};--accent-2:${g.color};--accent-on:${g.on}">
     <header class="view-head">
       <div class="kicker">${topic.kicker}</div>
       <h1 tabindex="-1">${topic.title}</h1>
@@ -205,6 +265,12 @@ function topicHTML(topic) {
     ${codeHTML(topic.code)}
     ${tableHTML(topic.facts)}
     ${quizHTML(topic.quiz)}
+    <div class="study-row">
+      <button class="btn sm study-btn${isDone(topic.id) ? ' on' : ''}" data-study="${topic.id}">
+        ${isDone(topic.id) ? 'Studied ✓' : 'Mark as studied'}
+      </button>
+      <span class="study-note">saved in this browser, nothing leaves your machine</span>
+    </div>
     ${pagerHTML(topic)}
   </article>`;
 }
@@ -214,7 +280,7 @@ function homeHTML() {
   const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
     const items = TOPICS.filter(t => t.group === g.id);
     return items.map(t => `
-      <a class="tile" href="#/${t.id}" style="--c:${g.color}">
+      <a class="tile" href="#/${t.id}" style="--c:${g.color};--c-on:${g.on}">
         <div class="tile-k">${g.label}</div>
         <div class="tile-t">${t.label}</div>
         <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
@@ -222,7 +288,7 @@ function homeHTML() {
   }).join('');
 
   const refs = TOPICS.filter(t => t.group === 'reference').map(t => `
-    <a class="tile" href="#/${t.id}" style="--c:${GROUPS[6].color}">
+    <a class="tile" href="#/${t.id}" style="--c:${GROUPS[6].color};--c-on:${GROUPS[6].on}">
       <div class="tile-k">Reference</div>
       <div class="tile-t">${t.label}</div>
       <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
@@ -293,9 +359,30 @@ function route() {
 }
 
 function wire(root) {
+  $$('[data-code-tab]', root).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = btn.closest('.code');
+      const i = btn.dataset.codeTab;
+      $$('[data-code-tab]', box).forEach(b => b.classList.toggle('on', b === btn));
+      $$('[data-code-pane]', box).forEach(p => p.classList.toggle('on', p.dataset.codePane === i));
+      const file = box.querySelector('.code-file');
+      if (file && btn.dataset.title) file.textContent = btn.dataset.title;
+    });
+  });
+  $$('[data-study]', root).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const on = toggleDone(btn.dataset.study);
+      btn.classList.toggle('on', on);
+      btn.textContent = on ? 'Studied ✓' : 'Mark as studied';
+      renderNav($('#railFilter') ? $('#railFilter').value : '');
+      const again = $('[data-study="' + btn.dataset.study + '"]');
+      if (again) again.focus();
+    });
+  });
   $$('[data-copy]', root).forEach(btn => {
     btn.addEventListener('click', async () => {
-      const code = btn.closest('.code').querySelector('code').innerText;
+      const pane = btn.closest('.code').querySelector('.code-pane.on') || btn.closest('.code');
+      const code = pane.querySelector('code').innerText;
       try {
         await navigator.clipboard.writeText(code);
         const old = btn.innerHTML;
@@ -303,7 +390,7 @@ function wire(root) {
         setTimeout(() => { btn.innerHTML = old; }, 1400);
       } catch (e) {
         const r = document.createRange();
-        r.selectNodeContents(btn.closest('.code').querySelector('code'));
+        r.selectNodeContents(pane.querySelector('code'));
         const sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(r);
@@ -359,6 +446,8 @@ function boot() {
     if (e.target.matches('input, textarea, select')) return;
     if (e.key === 'ArrowRight' && e.altKey) step(1);
     if (e.key === 'ArrowLeft' && e.altKey) step(-1);
+    if (e.key === 'ArrowRight' && !e.altKey && !e.metaKey && !e.ctrlKey && !e.target.closest('button, a, [role="button"]')) step(1);
+    if (e.key === 'ArrowLeft' && !e.altKey && !e.metaKey && !e.ctrlKey && !e.target.closest('button, a, [role="button"]')) step(-1);
     if (e.key === 'Escape') closeDrawer();
   });
 }

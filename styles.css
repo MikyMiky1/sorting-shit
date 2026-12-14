@@ -214,6 +214,11 @@ ul, ol { margin: 0; padding: 0; }
 }
 
 /* ---------- Rail nav ---------- */
+/* The drawer scrim is only used by the phone layout. It sits inside the
+   shell so it can sit under the drawer, which means it must not take a
+   grid cell on desktop: hidden here, shown in the narrow media query. */
+.rail-scrim { display: none; }
+
 .rail {
   position: sticky; top: calc(var(--bar-h) + var(--sp-5));
   max-height: calc(100vh - var(--bar-h) - var(--sp-7));
@@ -720,6 +725,7 @@ tbody tr:hover td { background: var(--surface); }
   .rail.open { transform: none; }
   .rail-toggle { display: grid; }
   .rail-scrim {
+    display: block;
     position: fixed; inset: var(--bar-h) 0 0 0; z-index: 54;
     background: rgba(0,0,0,.5);
     opacity: 0; pointer-events: none; transition: opacity .26s var(--ease);
@@ -1726,4 +1732,4 @@ body.has-hero .page-wave { display: none; }
 /* keep it crisp at 360: no blur creeping over the letters */
 @media (max-width: 400px) {
   .brand-name { letter-spacing: -.03em; }
-}
+                    }

@@ -375,6 +375,101 @@ const Viz = (function () {
     return f;
   }
 
+  /* ---------- what happened in this step ---------- */
+  function opOf(fr) {
+    const vals = Object.keys(fr.hi || {}).map(k => fr.hi[k]);
+    if (vals.indexOf('swap') !== -1) return 'swap';
+    if (vals.indexOf('cmp') !== -1) return 'compare';
+    if (vals.indexOf('hit') !== -1) return 'found';
+    if (vals.indexOf('cur') !== -1) return 'visit';
+    if (vals.indexOf('new') !== -1) return 'insert';
+    if (vals.indexOf('dead') !== -1) return 'delete';
+    if (fr.state === 'push') return 'push';
+    if (fr.state === 'pop') return 'pop';
+    return 'note';
+  }
+
+  function stepInfo(fr, prev) {
+    const vars = fr.ptrs ? Object.keys(fr.ptrs).map(k => k + '=' + fr.ptrs[k]).join('  ') : '';
+    const metrics = fr.stats ? Object.keys(fr.stats).map(k => k + ' ' + fr.stats[k]).join('  ') : '';
+    const parts = [];
+    if (prev) {
+      if (fr.arr && prev.arr) {
+        const n = Math.min(fr.arr.length, prev.arr.length);
+        for (let k = 0; k < n; k++) if (fr.arr[k] !== prev.arr[k]) parts.push('arr[' + k + '] ' + prev.arr[k] + ' → ' + fr.arr[k]);
+        if (fr.arr.length !== prev.arr.length) parts.push('length ' + prev.arr.length + ' → ' + fr.arr.length);
+      }
+      if (fr.ptrs && prev.ptrs) Object.keys(fr.ptrs).forEach(k => { if (prev.ptrs[k] !== fr.ptrs[k]) parts.push(k + ' ' + prev.ptrs[k] + ' → ' + fr.ptrs[k]); });
+      if (fr.stats && prev.stats) Object.keys(fr.stats).forEach(k => { if (prev.stats[k] !== fr.stats[k]) parts.push(k + ' ' + prev.stats[k] + ' → ' + fr.stats[k]); });
+      const hi = fr.hi || {}, ph = prev.hi || {};
+      Object.keys(hi).forEach(k => { if (hi[k] !== ph[k] && parts.length < 3) parts.push('index ' + k + ' becomes ' + hi[k]); });
+    }
+    const diff = parts.slice(0, 4).join('  ·  ');
+    return {
+      op: opOf(fr),
+      vars: vars || 'none in this step',
+      metrics: metrics || 'none counted here',
+      diff: diff || (prev ? 'no data change: this step only explains' : 'first step, nothing before it'),
+    };
+  }
+
+  /* ---------- the tutor: why did this step happen ---------- */
+  /* Everything here is read from the frame itself: the indices that are
+     highlighted, the pointers, the counters and the algorithm's own rule.
+     It never claims to know something the frame does not carry. */
+  function explain(algo, fr, prev) {
+    const op = opOf(fr);
+    const idx = Object.keys(fr.hi || {}).map(Number).sort((a, b) => a - b);
+    const at = i => (fr.arr && fr.arr[i] !== undefined ? fr.arr[i] : '?');
+    const vars = fr.ptrs || {};
+    const st = fr.stats || {};
+    const pair = idx.length >= 2 ? [idx[0], idx[1]] : null;
+
+    if (algo === 'bubble') {
+      if (op === 'compare' && pair) return 'Bubble sort compares neighbours ' + pair[0] + ' and ' + pair[1] + ' (' + at(pair[0]) + ' and ' + at(pair[1]) + '). If the left one is bigger they swap, so the largest value walks one place right on every comparison.';
+      if (op === 'swap' && pair) return 'They were out of order, so they swap. The larger value has moved one position closer to the end, which is where it belongs.';
+      return 'End of a pass: the last unsorted position is now final, so the next pass can stop one place earlier.';
+    }
+    if (algo === 'selection') {
+      if (op === 'compare') return 'Selection sort compares ' + at(idx[1]) + ' with the smallest value found so far (' + at(vars.min !== undefined ? vars.min : idx[0]) + '). It only remembers the index, it does not move anything yet.';
+      if (op === 'swap') return 'The smallest value in the unsorted part is swapped into position ' + (vars.i !== undefined ? vars.i : idx[0]) + '. That position is now final and never touched again.';
+      return 'One more position is locked in at the front of the array.';
+    }
+    if (algo === 'insertion') {
+      if (op === 'compare') return 'Insertion sort is shifting values right while they are bigger than the key it is holding, opening a gap for the key.';
+      return 'The key is written into the gap. Everything to its left is sorted, everything to its right is not touched yet.';
+    }
+    if (algo === 'quick') {
+      if (op === 'compare') return 'Quick sort compares the current element with the pivot. Values smaller than the pivot go to the left side of the partition.';
+      if (op === 'swap') return 'A value smaller than the pivot is swapped into the left part of the partition, so the boundary moves right.';
+      return 'The pivot is placed where it belongs, so it is finished forever and the two sides are sorted independently.';
+    }
+    if (algo === 'merge') {
+      if (op === 'compare') return 'Merge sort compares the front of the two sorted halves and takes the smaller one, which is the whole merge step.';
+      return 'A run is written back into the array in order.';
+    }
+    if (algo === 'binarySearch') {
+      const mid = vars.mid;
+      if (op === 'compare' && mid !== undefined) return 'The middle of the current window is index ' + mid + ' with value ' + at(mid) + '. One comparison decides which half can still contain the key, so half the window is thrown away.';
+      if (op === 'found') return 'The middle element equals the key, so the search ends here.';
+      return 'The window is now empty, which is the proof that the key is not in the array.';
+    }
+    if (algo === 'linearSearch') {
+      if (op === 'compare') return 'Linear search checks index ' + idx[0] + ' (' + at(idx[0]) + ') against the key. No shortcut is possible because the array is not sorted.';
+      if (op === 'found') return 'The element matches, so the search stops at index ' + idx[0] + '.';
+      return 'Every element was checked and none matched.';
+    }
+    if (algo === 'hashOps') {
+      return 'The key is hashed with % ' + (fr.size || 7) + ' to get its bucket. If that bucket already holds keys, the new one is chained behind them: that is a collision, handled without moving anything else.';
+    }
+    if (algo === 'bstInsert') {
+      return 'The value is compared with the current node: smaller goes left, bigger goes right. That single rule is what makes the tree searchable.';
+    }
+    if (op === 'compare') return 'Two elements are being compared. ' + (st.comparisons != null ? 'That is comparison number ' + st.comparisons + '.' : '');
+    if (op === 'swap') return 'Two elements are out of order and are exchanged. ' + (st.swaps != null ? 'That is swap number ' + st.swaps + '.' : '');
+    return fr.cap || 'This step reports the state without changing anything.';
+  }
+
   /* ---------- your own numbers ---------- */
   const LIST_RULES = {
     arrayOps:     { min: 4, max: 10, hint: 'the insert and delete steps need a few elements to move' },
@@ -526,8 +621,9 @@ const Viz = (function () {
   };
 
   /* ---------- player ---------- */
-  function Player(stage, barEl, statEl, frames, type) {
+  function Player(stage, barEl, statEl, frames, type, hooks) {
     let i = 0, timer = null, speed = 700, snap = true;
+    hooks = hooks || {};
     const draw = RENDER[type] || renderCells;
 
     function paint() {
@@ -553,6 +649,7 @@ const Viz = (function () {
         snap = false;
         requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('snap')));
       }
+      if (hooks.onStep) hooks.onStep(i, frames[i], i > 0 ? frames[i - 1] : null, frames.length);
     }
     function stop() { if (timer) { clearInterval(timer); timer = null; } paint(); }
     function tick() {
@@ -572,6 +669,9 @@ const Viz = (function () {
       next() { stop(); if (i < frames.length - 1) { i++; paint(); } },
       prev() { stop(); if (i > 0) { i--; paint(); } },
       reset() { stop(); i = 0; snap = true; paint(); },
+      goto(n) { stop(); i = Math.max(0, Math.min(frames.length - 1, n | 0)); snap = true; paint(); },
+      index() { return i; },
+      count() { return frames.length; },
       setSpeed(ms) { speed = ms; if (timer) { clearInterval(timer); timer = setInterval(tick, speed); } },
       destroy() { stop(); },
     };
@@ -585,5 +685,5 @@ const Viz = (function () {
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
   };
 
-  return { framesFor, Player, ICON, RENDER, updateBars, parseList };
+  return { framesFor, Player, ICON, RENDER, updateBars, parseList, opOf, stepInfo, explain };
 })();

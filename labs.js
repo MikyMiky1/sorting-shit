@@ -1301,6 +1301,7 @@ const Labs = (function () {
           answered = chosen;
           wasRight = chosen === q.a;
           record(q, wasRight);
+          if (wasRight) { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
           paint();
         }));
 
@@ -1315,6 +1316,7 @@ const Labs = (function () {
           wasRight = markShort(q, typed);
           answered = 'short';
           record(q, wasRight);
+          if (wasRight) { const r = check.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
           paint();
         });
         const next = host.querySelector('[data-ex="next"]');

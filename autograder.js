@@ -415,6 +415,11 @@ AutoGrade.UI = (function () {
       if (big.refused) report.refusal = big.error;
       busy = false;
       paint();
+      if (report.allPass && report.big.ok && report.approach.found && typeof burst === 'function') {
+        const btn = host.querySelector('[data-run]');
+        const r = btn ? btn.getBoundingClientRect() : { left: window.innerWidth / 2, top: 200, width: 0, height: 0 };
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+      }
     }
 
     paint();

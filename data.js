@@ -602,9 +602,9 @@ public:
     bool isEmpty() const { return top == -1; }
     bool isFull()  const { return top == CAP - 1; }
 
-    void push(int v) {
+    void push(int value) {
         if (isFull()) throw std::overflow_error("full");
-        data[++top] = v;                 // O(1)
+        data[++top] = value;             // O(1)
     }
     int pop() {
         if (isEmpty()) throw std::underflow_error("empty");
@@ -648,9 +648,9 @@ public:
     bool isEmpty() const { return head == tail; }
     bool isFull()  const { return (tail + 1) % CAP == head; }
 
-    bool enqueue(int v) {
+    bool enqueue(int value) {
         if (isFull()) return false;
-        data[tail] = v;
+        data[tail] = value;
         tail = (tail + 1) % CAP;         // wrap
         return true;
     }
@@ -932,7 +932,7 @@ p = address of x
 // stack: fixed size, freed automatically when the call returns
 // heap:  asked for at run time, freed by you
 
-new Node(v)   // heap allocation, O(1)
+new Node(value)   // heap allocation, O(1)
 delete p      // free it, then p dangles: set p = null` },
     { label: 'Python', title: 'pointers.py', lang: 'py', src:
 `# Python has no pointer syntax, but the same two ideas exist
@@ -940,8 +940,8 @@ x = 41
 p = x              # p and x name the same int object
 
 class Node:
-    def __init__(self, v, nxt=None):
-        self.v = v
+    def __init__(self, value, nxt=None):
+        self.value = value
         self.next = nxt    # a reference is a pointer you cannot do arithmetic on
 
 a = Node(10)
@@ -1191,8 +1191,8 @@ traverse(head):
     visit cur.value
     cur = cur.next                 // O(n)
 
-insertAtHead(head, v):
-  n = new Node(v)
+insertAtHead(head, value):
+  n = new Node(value)
   n.next = head
   head = n                         // O(1), two writes
 
@@ -1227,8 +1227,8 @@ def delete_after(prev):
   next
   prev
 
-insertAfter(p, v):
-  n = new Node(v)
+insertAfter(p, value):
+  n = new Node(value)
   n.next = p.next
   n.prev = p
   p.next.prev = n
@@ -1256,15 +1256,15 @@ def delete(n):
 
   stack: [
     { label: 'Pseudocode', title: 'stack.pseudo', lang: 'pseudo', src:
-`push(s, v):
+`push(s, value):
   s.top = s.top + 1
-  s.data[s.top] = v          // O(1)
+  s.data[s.top] = value      // O(1)
 
 pop(s):
   if isEmpty(s) then error
-  v = s.data[s.top]
+  value = s.data[s.top]
   s.top = s.top - 1
-  return v                   // O(1)
+  return value               // O(1)
 
 peek(s):    return s.data[s.top]
 isEmpty(s): return s.top = -1
@@ -1274,8 +1274,8 @@ isEmpty(s): return s.top = -1
     def __init__(self):
         self.data = []
 
-    def push(self, v):
-        self.data.append(v)          # O(1)
+    def push(self, value):
+        self.data.append(value)      # O(1)
 
     def pop(self):
         if not self.data:
@@ -1288,15 +1288,15 @@ isEmpty(s): return s.top = -1
 
   queue: [
     { label: 'Pseudocode', title: 'queue.pseudo', lang: 'pseudo', src:
-`enqueue(q, v):
-  q.data[q.tail] = v
+`enqueue(q, value):
+  q.data[q.tail] = value
   q.tail = (q.tail + 1) % capacity      // O(1)
 
 dequeue(q):
   if q.head = q.tail then error         // empty
-  v = q.data[q.head]
+  value = q.data[q.head]
   q.head = (q.head + 1) % capacity
-  return v                              // O(1)
+  return value                          // O(1)
 
 // FIFO: head chases tail around the ring, no shifting` },
     { label: 'Python', title: 'queue.py', lang: 'py', src:
@@ -1306,24 +1306,24 @@ dequeue(q):
         self.cap = capacity
         self.head = self.tail = 0
 
-    def enqueue(self, v):
-        self.data[self.tail] = v
+    def enqueue(self, value):
+        self.data[self.tail] = value
         self.tail = (self.tail + 1) % self.cap      # wrap around
 
     def dequeue(self):
-        v = self.data[self.head]
+        value = self.data[self.head]
         self.data[self.head] = None
         self.head = (self.head + 1) % self.cap      # O(1), no shifting
-        return v` },
+        return value` },
   ],
 
   'hash-table': [
     { label: 'Pseudocode', title: 'hash.pseudo', lang: 'pseudo', src:
 `hash(key) = key mod m              // m buckets
 
-insert(k, v):
+insert(key, value):
   i = hash(k)
-  append (k, v) to bucket[i]       // O(1) average
+  append (key, value) to bucket[i] // O(1) average
 
 search(k):
   i = hash(k)
@@ -1345,24 +1345,24 @@ def insert(key, value):
     table[i].append([key, value])  # O(1) average
 
 def search(key):
-    for k, v in table[key % BUCKETS]:
+    for k, value in table[key % BUCKETS]:
         if k == key:
-            return v               # average O(1), O(n) if all collide
+            return value           # average O(1), O(n) if all collide
     return None` },
   ],
 
   trees: [
     { label: 'Pseudocode', title: 'bst.pseudo', lang: 'pseudo', src:
-`insert(root, v):
-  if root = null then return new Node(v)
-  if v < root.value then root.left = insert(root.left, v)
-  else if v > root.value then root.right = insert(root.right, v)
+`insert(root, value):
+  if root = null then return new Node(value)
+  if value < root.value then root.left = insert(root.left, value)
+  else if value > root.value then root.right = insert(root.right, value)
   return root
 
-search(root, v):
+search(root, value):
   while root <> null
-    if v = root.value then return true
-    if v < root.value then root = root.left
+    if value = root.value then return true
+    if value < root.value then root = root.left
     else root = root.right
   return false
 // one comparison per level: O(h), O(log n) when balanced, O(n) when a chain` },

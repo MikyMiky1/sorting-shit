@@ -1683,3 +1683,46 @@ body.has-hero .page-wave { display: none; }
 /* the strip the shapes live in: no text can ever be under it */
 .view-head { padding-top: 46px; }
 @media (max-width: 700px) { .view-head { padding-top: 44px; } }
+
+/* --- the wordmark: neon in the palette, not a grey drop shadow --- */
+.brand-name {
+  color: var(--paper);
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, .85),
+    0 0 6px rgba(255, 45, 149, .75),
+    0 0 14px rgba(255, 45, 149, .45),
+    0 0 22px rgba(42, 224, 255, .40),
+    0 0 34px rgba(42, 224, 255, .22);
+}
+/* dark chrome: the full neon tube */
+[data-theme="dark"] .brand-name {
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, .95),
+    0 0 5px rgba(255, 255, 255, .55),
+    0 0 9px rgba(255, 45, 149, .95),
+    0 0 18px rgba(255, 45, 149, .70),
+    0 0 30px rgba(255, 45, 149, .40),
+    0 0 44px rgba(42, 224, 255, .45),
+    0 0 66px rgba(42, 224, 255, .25);
+  animation: brand-breathe 5.5s ease-in-out infinite;
+}
+/* light theme: the same tube turned down, tighter and cooler */
+[data-theme="light"] .brand-name {
+  color: #fff;
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, .9),
+    0 0 5px rgba(255, 45, 149, .55),
+    0 0 11px rgba(42, 224, 255, .45),
+    0 0 20px rgba(42, 224, 255, .18);
+}
+@keyframes brand-breathe {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.16); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="dark"] .brand-name { animation: none; }
+}
+/* keep it crisp at 360: no blur creeping over the letters */
+@media (max-width: 400px) {
+  .brand-name { letter-spacing: -.03em; }
+}

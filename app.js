@@ -1177,7 +1177,7 @@ async function downloadSingleFile() {
   const blob = new Blob([out], { type: 'text/html' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'datalab-offline.html';
+  a.download = 'sorting-shit-offline.html';
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);

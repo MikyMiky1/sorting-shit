@@ -1,6 +1,6 @@
-# DataLab
+# sorting shit
 
-An interactive study companion for **CF216 Data Structures** (Innovation University, Faculty of Computers and Information Technology).
+An interactive study companion for **Data Structures** (Innovation University, Faculty of Computers and Information Technology).
 
 Every structure in the course, in course order, each one animated step by step, with the C++ you are expected to write and the complexity you are expected to state.
 
@@ -47,4 +47,4 @@ Keyboard reachable, visible focus rings, `prefers-reduced-motion` respected, dar
 
 ## Credit
 
-Built from the CF216 lecture and lab material. The algorithms are the standard textbook versions, written the way the course presents them.
+Built from the course lecture and lab material. The algorithms are the standard textbook versions, written the way the course presents them.

@@ -2868,27 +2868,33 @@ body::before { content: "" !important; display: block !important; }
 [data-theme="dark"] .ambient { display: block !important; }
 [data-theme="dark"] .bg-drops { display: inline !important; }
 
-/* ---------- the theme change arrives on the site's own wave ----------
-   Two bands of the leaving colour, shaped with the same silhouette as the hero
-   wave (same path, same preserveAspectRatio), open from the switch: one upward
-   with a wavy lower edge, one downward with a wavy upper edge. The new theme is
-   already applied underneath, so the change happens as the crest passes. */
+/* ---------- the theme change spreads from the switch ----------
+   Two full-screen layers, both carrying the same colour filter. One covers the
+   page on its own, so everything it touches reads as the theme that is leaving.
+   The second is masked to the site's own wavy blob and grows out of the switch
+   button; where the two overlap the filter cancels itself out, so the real new
+   theme shows through. The change therefore spreads from the button the way a
+   ripple does, and every part of the page flips as the crest reaches it. The
+   theme itself is applied before any of this runs, so nothing waits on it. */
 .theme-wave {
-  position: fixed; left: 0; right: 0; z-index: 9997; pointer-events: none;
-  height: var(--wave-h, 50vh);
+  position: fixed; inset: 0; z-index: 9997; pointer-events: none;
   background: transparent;
   -webkit-backdrop-filter: invert(1) hue-rotate(180deg);
   backdrop-filter: invert(1) hue-rotate(180deg);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H100 V11 C 88 19 76 5 64 11 C 52 17 40 6 28 12 C 16 18 8 8 0 13 Z' fill='black'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H100 V11 C 88 19 76 5 64 11 C 52 17 40 6 28 12 C 16 18 8 8 0 13 Z' fill='black'/%3E%3C/svg%3E");
+}
+.theme-wave.hole {
+  inset: auto;
+  left: var(--bx, 50%); top: var(--by, 50%);
+  width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20200%20200%27%3E%3Cpath%20d%3D%27M%20194.00%20100.00%20Q%20194.00%20100.00%20196.05%20106.46%20Q%20198.10%20112.92%20197.83%20119.53%20Q%20197.56%20126.14%20194.49%20132.00%20Q%20191.42%20137.87%20186.41%20142.43%20Q%20181.41%20147.00%20176.03%20150.61%20Q%20170.65%20154.21%20166.08%20157.86%20Q%20161.52%20161.52%20157.86%20166.08%20Q%20154.21%20170.65%20150.61%20176.03%20Q%20147.00%20181.41%20142.43%20186.41%20Q%20137.87%20191.42%20132.00%20194.49%20Q%20126.14%20197.56%20119.53%20197.83%20Q%20112.92%20198.10%20106.46%20196.05%20Q%20100.00%20194.00%2094.19%20191.14%20Q%2088.38%20188.29%2082.93%20186.16%20Q%2077.48%20184.04%2071.70%20183.15%20Q%2065.92%20182.27%2059.46%20181.84%20Q%2053.00%20181.41%2046.38%20179.95%20Q%2039.76%20178.50%2034.17%20174.96%20Q%2028.58%20171.42%2025.04%20165.83%20Q%2021.50%20160.24%2020.05%20153.62%20Q%2018.59%20147.00%2018.16%20140.54%20Q%2017.73%20134.08%2016.85%20128.30%20Q%2015.96%20122.52%2013.84%20117.07%20Q%2011.71%20111.62%208.86%20105.81%20Q%206.00%20100.00%203.95%2093.54%20Q%201.90%2087.08%202.17%2080.47%20Q%202.44%2073.86%205.51%2068.00%20Q%208.58%2062.13%2013.59%2057.57%20Q%2018.59%2053.00%2023.97%2049.39%20Q%2029.35%2045.79%2033.92%2042.14%20Q%2038.48%2038.48%2042.14%2033.92%20Q%2045.79%2029.35%2049.39%2023.97%20Q%2053.00%2018.59%2057.57%2013.59%20Q%2062.13%208.58%2068.00%205.51%20Q%2073.86%202.44%2080.47%202.17%20Q%2087.08%201.90%2093.54%203.95%20Q%20100.00%206.00%20105.81%208.86%20Q%20111.62%2011.71%20117.07%2013.84%20Q%20122.52%2015.96%20128.30%2016.85%20Q%20134.08%2017.73%20140.54%2018.16%20Q%20147.00%2018.59%20153.62%2020.05%20Q%20160.24%2021.50%20165.83%2025.04%20Q%20171.42%2028.58%20174.96%2034.17%20Q%20178.50%2039.76%20179.95%2046.38%20Q%20181.41%2053.00%20181.84%2059.46%20Q%20182.27%2065.92%20183.15%2071.70%20Q%20184.04%2077.48%20186.16%2082.93%20Q%20188.29%2088.38%20191.14%2094.19%20Z%27%20fill%3D%27black%27%2F%3E%3C%2Fsvg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20200%20200%27%3E%3Cpath%20d%3D%27M%20194.00%20100.00%20Q%20194.00%20100.00%20196.05%20106.46%20Q%20198.10%20112.92%20197.83%20119.53%20Q%20197.56%20126.14%20194.49%20132.00%20Q%20191.42%20137.87%20186.41%20142.43%20Q%20181.41%20147.00%20176.03%20150.61%20Q%20170.65%20154.21%20166.08%20157.86%20Q%20161.52%20161.52%20157.86%20166.08%20Q%20154.21%20170.65%20150.61%20176.03%20Q%20147.00%20181.41%20142.43%20186.41%20Q%20137.87%20191.42%20132.00%20194.49%20Q%20126.14%20197.56%20119.53%20197.83%20Q%20112.92%20198.10%20106.46%20196.05%20Q%20100.00%20194.00%2094.19%20191.14%20Q%2088.38%20188.29%2082.93%20186.16%20Q%2077.48%20184.04%2071.70%20183.15%20Q%2065.92%20182.27%2059.46%20181.84%20Q%2053.00%20181.41%2046.38%20179.95%20Q%2039.76%20178.50%2034.17%20174.96%20Q%2028.58%20171.42%2025.04%20165.83%20Q%2021.50%20160.24%2020.05%20153.62%20Q%2018.59%20147.00%2018.16%20140.54%20Q%2017.73%20134.08%2016.85%20128.30%20Q%2015.96%20122.52%2013.84%20117.07%20Q%2011.71%20111.62%208.86%20105.81%20Q%206.00%20100.00%203.95%2093.54%20Q%201.90%2087.08%202.17%2080.47%20Q%202.44%2073.86%205.51%2068.00%20Q%208.58%2062.13%2013.59%2057.57%20Q%2018.59%2053.00%2023.97%2049.39%20Q%2029.35%2045.79%2033.92%2042.14%20Q%2038.48%2038.48%2042.14%2033.92%20Q%2045.79%2029.35%2049.39%2023.97%20Q%2053.00%2018.59%2057.57%2013.59%20Q%2062.13%208.58%2068.00%205.51%20Q%2073.86%202.44%2080.47%202.17%20Q%2087.08%201.90%2093.54%203.95%20Q%20100.00%206.00%20105.81%208.86%20Q%20111.62%2011.71%20117.07%2013.84%20Q%20122.52%2015.96%20128.30%2016.85%20Q%20134.08%2017.73%20140.54%2018.16%20Q%20147.00%2018.59%20153.62%2020.05%20Q%20160.24%2021.50%20165.83%2025.04%20Q%20171.42%2028.58%20174.96%2034.17%20Q%20178.50%2039.76%20179.95%2046.38%20Q%20181.41%2053.00%20181.84%2059.46%20Q%20182.27%2065.92%20183.15%2071.70%20Q%20184.04%2077.48%20186.16%2082.93%20Q%20188.29%2088.38%20191.14%2094.19%20Z%27%20fill%3D%27black%27%2F%3E%3C%2Fsvg%3E");
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  transform: scale(.01);
+  animation: wave-grow 1.15s cubic-bezier(.22,.61,.36,1) forwards;
   will-change: transform;
 }
-.theme-wave.above { top: 0; animation: wave-lift 1.15s cubic-bezier(.22,.61,.36,1) forwards; }
-.theme-wave.below { top: var(--wave-y, 50%); transform: scaleY(-1); animation: wave-drop 1.15s cubic-bezier(.22,.61,.36,1) forwards; }
-@keyframes wave-lift { from { transform: translateY(0); } to { transform: translateY(calc(-1 * var(--wave-h, 50vh))); } }
-@keyframes wave-drop { from { transform: translateY(0) scaleY(-1); } to { transform: translateY(var(--wave-h, 50vh)) scaleY(-1); } }
+@keyframes wave-grow { to { transform: scale(1); } }
 /* the old radial wash is retired: the wave carries the change now */
 html.theme-swap::after { content: none; display: none; }
 @media (prefers-reduced-motion: reduce) {

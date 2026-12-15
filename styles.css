@@ -2567,6 +2567,31 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
   --line: #141016; --line-2: #141016;
 }
 [data-theme="light"] .viz-stage .vbar span { color: #141016 !important; }
+[data-theme="light"] .gp-svg,
+[data-theme="light"] .bo-svg,
+[data-theme="light"] .mem-region,
+[data-theme="light"] .race-stage,
+[data-theme="light"] .avl-stage,
+[data-theme="light"] .rc-stage {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 158, 0, .08), transparent 70%),
+    #fffaf0 !important;
+  border-color: #141016 !important;
+  box-shadow: inset 0 0 0 1px #e8d8bf, 4px 4px 0 rgba(16, 14, 18, .14) !important;
+  --fg: #141016; --fg-2: #4b4149; --fg-3: #6d6069;
+  --surface: #fff3df; --surface-2: #ffedd2; --surface-3: #ffe4bd;
+  --ink-0: #fffaf0; --ink-1: #fff3df; --ink-2: #ffedd2;
+  --line: #141016; --line-2: #141016;
+}
+[data-theme="light"] .mem-region-head { background: #ffe4bd !important; border-bottom-color: #141016; }
+[data-theme="light"] .mem-region-head b,
+[data-theme="light"] .mem-region .mem-chip b { color: #141016; }
+[data-theme="light"] .mem-region .mem-chip { background: #fff3df; border-color: #141016; color: #4b4149; }
+[data-theme="light"] .mem-region .mem-pointer { color: #4b4149; border-color: #141016; }
+[data-theme="light"] .mem-region .mem-note { color: #4b4149; }
+[data-theme="light"] .mem-region .table-wrap,
+[data-theme="light"] .mem-region table { color: #141016; }
+
 [data-theme="light"] .viz-stage .viz-caption,
 [data-theme="light"] .viz-stage .viz-state,
 [data-theme="light"] .viz-stage .viz-state-grid dt { color: #4b4149 !important; }

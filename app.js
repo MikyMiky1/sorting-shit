@@ -365,6 +365,9 @@ function mountVizs(root) {
     const onStep = (i, fr, prev, total) => {
       panel._lastFrame = fr;
       if (s3dOn && s3d) s3d.update(sceneFor(fr), fr.cap);
+      /* the tree and the linked lists hand their nodes to the ragdoll after
+         every step, so a running animation still drives them */
+      if (!s3dOn && typeof Ragdoll !== 'undefined') Ragdoll.sync(stage);
       const info = Viz.stepInfo(fr, prev);
       if (Sound.audible()) { if (info.op === 'swap') Sound.play('swap'); else if (info.op === 'compare') Sound.play('compare'); }
       if (opEl) opEl.textContent = info.op;

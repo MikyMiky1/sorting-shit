@@ -827,16 +827,11 @@ const Labs = (function () {
      ============================================================ */
   const Break = (function () {
     const PATTERNS = {
-      random: { label: 'random', note: 'No pattern to exploit. This is the fair baseline the other rows are read against.',
-        make: n => Array.from({ length: n }, () => Math.floor(Math.random() * 1000)) },
-      sorted: { label: 'already sorted', note: 'In order before it starts. Insertion sort gets its best case here, quicksort its worst.',
-        make: n => Array.from({ length: n }, (_, i) => i) },
-      reversed: { label: 'reversed', note: 'Backwards. Every element has to travel the whole array to its place.',
-        make: n => Array.from({ length: n }, (_, i) => n - i) },
-      equal: { label: 'all equal', note: 'Every key the same value, so no comparison can split them apart.',
-        make: n => Array.from({ length: n }, () => 7) },
-      sawtooth: { label: 'sawtooth', note: 'Counts up to 15 then drops to 0. Short runs of order, broken over and over.',
-        make: n => Array.from({ length: n }, (_, i) => i % 16) },
+      random: { label: 'random', make: n => Array.from({ length: n }, () => Math.floor(Math.random() * 1000)) },
+      sorted: { label: 'already sorted', make: n => Array.from({ length: n }, (_, i) => i) },
+      reversed: { label: 'reversed', make: n => Array.from({ length: n }, (_, i) => n - i) },
+      equal: { label: 'all equal', make: n => Array.from({ length: n }, () => 7) },
+      sawtooth: { label: 'sawtooth', make: n => Array.from({ length: n }, (_, i) => i % 16) },
     };
     const SIZES = [64, 128, 256, 512];
 
@@ -856,9 +851,7 @@ const Labs = (function () {
           '<div class="bk-controls"><div class="bo-algos">' + ['quick', 'insertion', 'bubble', 'merge'].map(a =>
             '<button class="btn sm' + (algo === a ? ' primary' : '') + '" data-bk="' + a + '">' + a + '</button>').join('') + '</div></div>' +
           '<div class="table-wrap"><table><thead><tr><th>input</th>' + SIZES.map(n => '<th class="mono">n=' + n + '</th>').join('') + '</tr></thead><tbody>' +
-            rows.map(r => '<tr class="' + (r.k === worst.k ? 'bk-worst' : '') + '"><td>' + r.label + '</td>' +
-              r.counts.map(c => '<td class="mono">' + c + '</td>').join('') + '</tr>' +
-              '<tr class="bk-noterow"><td colspan="' + (SIZES.length + 1) + '"><span class="bk-note">' + PATTERNS[r.k].note + '</span></td></tr>').join('') +
+            rows.map(r => '<tr class="' + (r.k === worst.k ? 'bk-worst' : '') + '"><td>' + r.label + '</td>' + r.counts.map(c => '<td class="mono">' + c + '</td>').join('') + '</tr>').join('') +
           '</tbody></table></div>' +
           '<p class="bk-read">' + algo + ' on <b>' + worst.label + '</b> data at n=' + SIZES[SIZES.length - 1] + ' did <b>' + worst.counts[worst.counts.length - 1] +
             '</b> comparisons, ' + (ratio ? ratio.toFixed(1) + ' times' : 'the same as') + ' the random case. ' +

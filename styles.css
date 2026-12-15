@@ -791,9 +791,6 @@ tbody tr:hover td { background: var(--surface); }
   overflow: visible;
 }
 [data-theme="light"] .bar { background: #111014; }
-/* the bar is a full-width band: rounded ends left the page showing through the
-   corners, so it sits square and flush against the strip below it. */
-.bar { border-radius: 0; }
 
 /* The drip edge under the top bar was a row of six fixed shapes hanging
    below it: static decoration, the same on every page. Removed. */
@@ -1597,9 +1594,8 @@ nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(-
 .hero-band {
   position: absolute; left: -8px; right: -8px; top: -8px;
   height: 150px; z-index: -1; pointer-events: none;
-  /* soft handovers, no hard vertical cuts: each colour runs into the next */
   background: linear-gradient(90deg,
-    #ff2d95 0%, #ff2d95 12%, #2ae0ff 34%, #ffd83d 60%, #ff7a1a 88%, #ff7a1a 100%);
+    #ff2d95 0 26%, #2ae0ff 26% 44%, #ffd83d 44% 71%, #ff7a1a 71% 100%);
   -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
   -webkit-mask-position: 0 0; mask-position: 0 0;
   animation: wave-flow 9s linear infinite;
@@ -2236,18 +2232,6 @@ html.theme-swap .rail a,
 html.theme-swap h1,
 html.theme-swap h2,
 html.theme-swap .kicker { transition: none !important; }
-html.theme-no-trans body,
-html.theme-no-trans .panel,
-html.theme-no-trans .card,
-html.theme-no-trans .block,
-html.theme-no-trans .foot,
-html.theme-no-trans .bar,
-html.theme-no-trans .btn,
-html.theme-no-trans .chip,
-html.theme-no-trans .rail a,
-html.theme-no-trans h1,
-html.theme-no-trans h2,
-html.theme-no-trans .kicker { transition: none !important; }
 html.theme-swap::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
   background: radial-gradient(circle at var(--swap-x, 50%) var(--swap-y, 50%),
@@ -2501,11 +2485,7 @@ body[data-group="home"]        { --accent-group: #ff1f8f; --accent-group-2: #00b
 body[data-group] article { --accent: var(--accent-group) !important; --accent-2: var(--accent-group-2) !important; }
 body[data-group] { --accent: var(--accent-group); --accent-2: var(--accent-group-2); }
 
-/* the strip under the header used to cut from one group colour to the other on
-   a hard vertical line at 64%. It now runs them into each other along a soft
-   wave; app.js paints that blend, because the two colours change per group. */
-.page-wave { background: linear-gradient(90deg, var(--accent-group) 0%, var(--accent-group-2) 100%); }
-.page-wave::after { content: none; }
+.page-wave { background: linear-gradient(90deg, var(--accent-group) 0 64%, var(--accent-group-2) 64% 100%); }
 .kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; }
 .section-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; color: var(--fg-2); }
 .section-label::after { background: color-mix(in srgb, var(--accent-group) 55%, transparent); height: 2px; }
@@ -2513,18 +2493,6 @@ body[data-group] { --accent: var(--accent-group); --accent-2: var(--accent-group
 .panel-head { background: color-mix(in srgb, var(--accent-group) 12%, var(--surface-2)); border-bottom-color: var(--line); }
 .panel-title { color: var(--fg); }
 .ex-topic, .viz-op, .bo-legend b { color: var(--accent-group); }
-
-/* The drawer lives inside .shell, and .shell and .foot both sat at z-index 1,
-   so the footer (later in the DOM) painted over the open drawer. The shell now
-   sits one level up, which keeps the drawer above the footer at every scroll
-   position without moving either of them. */
-.shell { z-index: 2; }
-
-/* the benchmark rows: one plain line under each input name, saying what the
-   input is and why it matters, so the table explains itself */
-.bk-note { display: block; font-size: 11.5px; line-height: 1.4; color: var(--fg-3); max-width: 62ch; font-family: var(--font); letter-spacing: 0; }
-.table-wrap td { vertical-align: top; }
-.bk-noterow td { padding-top: 0; padding-bottom: 8px; border-top: 0; }
 
 /* ---------- 3. the grid: structure instead of soft blobs ---------- */
 .ambient, .bg-drops { display: none !important; }
@@ -2678,21 +2646,14 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
    The palette is untouched; the rim is re-cut in the theme's own plum, the drop
    stays a hard offset in true black, and a one-pixel top highlight gives the
    surface a light from above. Measured in the verification run. */
-/* Each page carries its own accent (--accent-group on <body>), so the dark
-   pop is cut from that colour rather than one global plum: the rim is the
-   accent lifted toward paper so it stays legible on a near-black surface, the
-   drop is the accent sunk toward ink so it reads as a plate under the card.
-   Defined on body, because that is where --accent-group lives. */
-[data-theme="dark"] body {
-  --line: color-mix(in srgb, var(--accent-group, #ff2d95) 52%, #fff6e8);
-  --line-2: color-mix(in srgb, var(--accent-group, #ff2d95) 34%, #fff6e8);
+[data-theme="dark"] {
+  --line: #6b5c80;
+  --line-2: #8a7a9e;
   --pop-rim: inset 0 1px 0 rgba(255, 246, 232, .13);
-  --pop-shadow: color-mix(in srgb, var(--accent-group, #ff2d95) 40%, #07060b);
-  --pop-drop-1: 3px 3px 0 var(--pop-shadow);
-  --pop-drop-2: 6px 6px 0 var(--pop-shadow);
-  --pop-drop-3: 10px 10px 0 var(--pop-shadow);
+  --pop-drop-1: 3px 3px 0 #4b3f5e;
+  --pop-drop-2: 6px 6px 0 #4b3f5e;
+  --pop-drop-3: 10px 10px 0 #050409;
 }
-[data-theme="dark"] { --line: #6b5c80; --line-2: #8a7a9e; }
 [data-theme="dark"] .panel,
 [data-theme="dark"] .block,
 [data-theme="dark"] .tile,
@@ -2724,8 +2685,7 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
 [data-theme="dark"] .race-stage,
 [data-theme="dark"] .avl-stage,
 [data-theme="dark"] .rc-stage {
-  --line: color-mix(in srgb, var(--accent-group, #ff2d95) 52%, #fff6e8);
-  --line-2: color-mix(in srgb, var(--accent-group, #ff2d95) 34%, #fff6e8);
+  --line: #6b5c80; --line-2: #8a7a9e;
   border-color: var(--line);
   box-shadow: var(--pop-drop-1), var(--pop-rim);
 }
@@ -3008,22 +2968,9 @@ body::before { content: "" !important; display: block !important; }
   clip-path: var(--wave-from, circle(0% at 50% 0%));
   will-change: clip-path;
 }
-/* The outgoing snapshot sits under the crest and has to be gone by the time the
-   browser tears the transition down, or its last stale frame paints the old
-   theme for one frame: that was the flick at the end. It is fully covered from
-   about 55% of the sweep, so this fade is never visible, it only guarantees the
-   teardown has nothing left to show. Same duration as the reveal, so both
-   pseudo-elements finish together. */
-::view-transition-old(root) {
-  animation: wave-hold 2s cubic-bezier(.22,.61,.36,1) forwards;
-}
 @keyframes wave-reveal {
   from { clip-path: var(--wave-from, circle(0% at 50% 0%)); }
   to { clip-path: var(--wave-to, circle(150% at 50% 0%)); }
-}
-@keyframes wave-hold {
-  0%, 80% { opacity: 1; }
-  100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-new(root) { animation: none; clip-path: none; }

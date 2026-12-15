@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · 3D explorer
+   sorting shit · 3D explorer
    A binary search tree laid out as a real 3D cone: one ring per
    depth level, radius growing with depth, nodes at 3D points and
    edges drawn between parents and children. The camera is a

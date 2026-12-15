@@ -26,6 +26,10 @@
   --ink: #100e12;
   --paper: #fff6e8;
 
+  /* The visualiser ground. A deep warm plum rather than near-black, so the
+     stage reads as part of the palette instead of a hole cut in the page. */
+  --stage: #1b1523;
+
   --ink-0: #141016;
   --ink-1: #1c1721;
   --ink-2: #241e2b;
@@ -2519,28 +2523,40 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
    the page. Contrast inside the stage is measured in the verification run. */
 .viz-stage, .gp-svg, .bo-svg, .mem-region, .race-stage, .avl-stage, .rc-stage {
   --fg: #fff6e8; --fg-2: #ded4e2; --fg-3: #b3a8bd;
-  --surface: #17131d; --surface-2: #1e1926; --surface-3: #271f31;
-  --ink-0: #0b0a0f; --ink-1: #141016; --ink-2: #1c1721;
+  --surface: #241d2e; --surface-2: #2b2336; --surface-3: #342a40;
+  --ink-0: #1b1523; --ink-1: #241d2e; --ink-2: #2b2336;
   --line: #000; --line-2: #000;
   color: var(--fg);
 }
+/* Square corners in light mode only. The stage is an inset screen inside a
+   rounded panel; in light mode the panel's cream surface showed through the
+   curve as four empty notches. A square edge meets the panel flush, so there
+   is nothing to show through. Dark mode keeps its radius: the panel behind it
+   is dark, so nothing showed there. */
 .viz-stage {
   background:
     radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent-group) 18%, transparent), transparent 72%),
-    #0b0a0f !important;
+    var(--stage, #1b1523) !important;
   border: 3px solid #000;
   border-radius: var(--r-md);
-  box-shadow: inset 0 0 0 1px #241d2e, var(--shadow-1);
+  box-shadow: inset 0 0 0 1px #3a2f47, var(--shadow-1);
 }
 .viz-stage::after { display: none; }
 .gp-svg, .bo-svg, .mem-region, .race-stage, .avl-stage, .rc-stage {
-  background: #0b0a0f !important;
+  background: var(--stage, #1b1523) !important;
   border: 3px solid #000;
-  box-shadow: inset 0 0 0 1px #241d2e, var(--shadow-1);
+  box-shadow: inset 0 0 0 1px #3a2f47, var(--shadow-1);
 }
-.mem-region-head, [data-theme="light"] .mem-region-head { background: #1b1622; border-bottom: 2px solid #000; }
+[data-theme="light"] .viz-stage,
+[data-theme="light"] .gp-svg,
+[data-theme="light"] .bo-svg,
+[data-theme="light"] .mem-region,
+[data-theme="light"] .race-stage,
+[data-theme="light"] .avl-stage,
+[data-theme="light"] .rc-stage { border-radius: 0; }
+.mem-region-head, [data-theme="light"] .mem-region-head { background: #2b2336; border-bottom: 2px solid #000; }
 .mem-region-head b { color: #fff6e8; }
-.gp-edge text { stroke: #0b0a0f; }
+.gp-edge text { stroke: var(--stage, #1b1523); }
 .bo-dot { stroke: #000; }
 .viz-stage .viz-caption, .viz-stage .viz-state, .viz-stage .viz-state-grid dt { color: var(--fg-2); }
 .viz-caption { color: #fff6e8; }
@@ -2596,7 +2612,7 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
 }
 .rail-progress-bar i { background: var(--accent-group); }
 .foot { background: color-mix(in srgb, var(--accent-group) 6%, var(--surface)); }
-.mem-region .mem-chip { background: #1e1926; border-color: #000; color: #ded4e2; }
+.mem-region .mem-chip { background: #2b2336; border-color: #000; color: #ded4e2; }
 .mem-region .mem-chip b { color: #fff6e8; }
 .mem-region .mem-chip em { color: #ffd400; }
 .mem-region .mem-pointer { color: #ded4e2; border-color: #4a3f57; }
@@ -2605,8 +2621,8 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
 .mem-region th, .mem-region td { color: #fff6e8; border-color: #2a2333; }
 .mem-region .mem-addr { color: #b3a8bd; }
 .mem-region .mem-byte { border-color: #000; }
-.viz-stage .btn, .viz-stage .icon-btn { border-color: #000; background: #1e1926; color: #fff6e8; box-shadow: 2px 2px 0 #000; }
-.viz-stage .btn:hover { background: #2b2334; }
+.viz-stage .btn, .viz-stage .icon-btn { border-color: #000; background: #2b2336; color: #fff6e8; box-shadow: 2px 2px 0 #000; }
+.viz-stage .btn:hover { background: #3a3046; }
 .viz-stage .btn.primary { background: var(--accent-group); color: #111014; border-color: #000; }
 .viz-stage .viz-state, .viz-stage .viz-state-grid div { background: transparent; }
 .viz-stage .viz-op { color: var(--accent-group-2); }
@@ -2674,7 +2690,7 @@ nav.rail a[aria-current="page"] .dot { background: var(--accent-group); }
 .viz-stage .viz-caption { color: #fff6e8; }
 .viz-stage .viz-count, .viz-stage .viz-state-grid dt, .viz-stage .viz-state-grid dd,
 .viz-stage .viz-why, .viz-stage .viz-custom-msg { color: #ded4e2; }
-.viz-stage .viz-custom-input { background: #141016; color: #fff6e8; }
+.viz-stage .viz-custom-input { background: #241d2e; color: #fff6e8; }
 
 /* code blocks keep their own dark surface in both themes, so their type has
    to keep light values too */

@@ -2550,6 +2550,34 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
   border: 3px solid #000;
   box-shadow: inset 0 0 0 1px #3a2f47, var(--shadow-1);
 }
+/* ---------- light mode gets a light stage ----------
+   He picked the cream stage over a dark block inside a cream panel: the panel
+   reads as one object, and the data sits on it like print. The bars keep their
+   black outline, which is what carries them on a light ground; the labels go
+   dark and the surfaces inside lift to the same warm paper family. Dark mode is
+   untouched and keeps the plum stage. */
+[data-theme="light"] .viz-stage {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 158, 0, .10), transparent 70%),
+    #fffaf0 !important;
+  border-color: #141016 !important;
+  box-shadow: inset 0 0 0 1px #e8d8bf, 4px 4px 0 rgba(16, 14, 18, .14) !important;
+  --fg: #141016; --fg-2: #4b4149; --fg-3: #6d6069;
+  --surface: #fff3df; --surface-2: #ffedd2; --surface-3: #ffe4bd;
+  --line: #141016; --line-2: #141016;
+}
+[data-theme="light"] .viz-stage .vbar span { color: #141016 !important; }
+[data-theme="light"] .viz-stage .viz-caption,
+[data-theme="light"] .viz-stage .viz-state,
+[data-theme="light"] .viz-stage .viz-state-grid dt { color: #4b4149 !important; }
+[data-theme="light"] .viz-stage .viz-count,
+[data-theme="light"] .viz-stage .viz-state-grid dd,
+[data-theme="light"] .viz-stage .viz-why,
+[data-theme="light"] .viz-stage .viz-custom-msg { color: #141016 !important; }
+[data-theme="light"] .viz-stage .btn,
+[data-theme="light"] .viz-stage .icon-btn { background: #ffe4bd; color: #141016; border-color: #141016; box-shadow: 2px 2px 0 rgba(16,14,18,.25); }
+[data-theme="light"] .viz-stage .viz-custom-input { background: #fff3df; color: #141016; }
+
 [data-theme="light"] .viz-stage,
 [data-theme="light"] .gp-svg,
 [data-theme="light"] .bo-svg,

@@ -2810,4 +2810,18 @@ body::before { content: "" !important; display: block !important; }
 html.theme-swap::after { content: none; display: none; }
 @media (prefers-reduced-motion: reduce) {
   .theme-wave { display: none; }
+}
+
+/* ---------- the four half-circles under the hero wave ----------
+   The real source: [data-theme="dark"] .hero::after, a pseudo-element carrying
+   four radial-gradient dots at 12%, 32%, 58% and 81% across, in the four brand
+   colours, sitting 116px down the hero where the wave's dark edge cuts them
+   into half-circles. It was a pseudo-element, which is why element counts never
+   found it. Removed for good, in both themes: nothing small and decorative
+   below the wave on any page at any width. */
+.hero::after,
+[data-theme="dark"] .hero::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
    }

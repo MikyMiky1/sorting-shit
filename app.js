@@ -106,18 +106,18 @@ function renderNav(filter) {
   const totalTopics = TOPICS.filter(t => t.id !== 'home').length;
   const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
   const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
-  const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#4f46e5;--c-on:#FFF6E8"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
+  const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:var(--accent)"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
   const exploreItems = [{ id: '3d', label: '3D explorer', color: '#8b5cf6' }].concat(
     Object.keys(LAB_PAGES).map(k => ({ id: k, label: LAB_PAGES[k].label, color: LAB_PAGES[k].color }))
   );
   const exploreLink = `<div class="rail-group"><h2>Explore</h2>${exploreItems.map(it =>
-    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:${it.color};--c-on:#FFF6E8"><span class="dot" style="--c:${it.color}"></span>${it.label}</a>`).join('')}</div>`;
+    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:var(--accent)"><span class="dot" style="--c:${it.color}"></span>${it.label}</a>`).join('')}</div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));
     if (!items.length) return '';
     return `<div class="rail-group"><h2>${g.label}</h2>${items.map(t => `
-      <a href="#/${t.id}" data-nav="${t.id}" class="${done.indexOf(t.id) !== -1 ? 'done' : ''}" style="--c:${g.color};--c-on:${g.on}">
+      <a href="#/${t.id}" data-nav="${t.id}" class="${done.indexOf(t.id) !== -1 ? 'done' : ''}" style="--c:var(--accent)">
         <span class="dot" style="--c:${g.color}"></span>${t.label}${done.indexOf(t.id) !== -1 ? '<span class="tick" aria-label="studied">✓</span>' : ''}
       </a>`).join('')}</div>`;
   }).join('');

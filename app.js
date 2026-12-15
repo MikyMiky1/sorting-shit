@@ -1465,6 +1465,28 @@ function seedLayer(layer, n, opt) {
    switch: one opens upward with a wavy lower edge, one opens downward with a
    wavy upper edge, so the new theme is revealed behind the crest as it passes
    instead of all at once. The theme itself is applied before this runs. */
+/* A wavy circle as an SVG path, used for the theme reveal. Both the small
+   opening shape and the final one are generated the same way, so the browser
+   can interpolate one into the other and the crest keeps its shape as it grows. */
+function wavePath(cx, cy, R) {
+  const N = 48, amp = Math.max(2.5, R * 0.045);
+  const pt = i => {
+    const a = (Math.PI * 2 * i) / N;
+    const r = R + amp * Math.sin(5 * a + 0.6);
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  let p0 = pt(0);
+  let d = 'M ' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' ';
+  for (let i = 1; i <= N; i++) {
+    const a = pt(i - 1), b = pt(i % N);
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    d += 'Q ' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ';
+  }
+  return 'path("' + d + 'Z")';
+}
+
+/* Fallback for browsers without view transitions: two filter layers, one
+   inverting the page and one growing out of the switch that cancels it. */
 function themeWave(rect) {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cx = Math.round(rect.left + rect.width / 2);
@@ -1479,7 +1501,7 @@ function themeWave(rect) {
   hole.setAttribute('aria-hidden', 'true');
   document.body.appendChild(base);
   document.body.appendChild(hole);
-  setTimeout(() => { base.remove(); hole.remove(); }, 1300);
+  setTimeout(() => { base.remove(); hole.remove(); }, 2200);
 }
 
 function boot() {
@@ -1528,15 +1550,23 @@ function boot() {
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const btn = $('#themeBtn').getBoundingClientRect();
     if (reduced) { applyTheme(next); return; }
-    // the colour of the theme that is leaving: the wave carries it away
-    const leaving = getComputedStyle(root).getPropertyValue('--ink-0').trim() || (now === 'dark' ? '#0b0a0f' : '#fff6e8');
+    const cx = Math.round(btn.left + btn.width / 2);
+    const cy = Math.round(btn.top + btn.height / 2);
     root.classList.add('theme-swap');
-    root.style.setProperty('--swap-x', Math.round(btn.left + btn.width / 2) + 'px');
-    root.style.setProperty('--swap-y', Math.round(btn.top + btn.height / 2) + 'px');
-    // the theme applies first, then the wave passes over it: nothing waits
-    applyTheme(next);
-    themeWave(btn);
-    setTimeout(() => root.classList.remove('theme-swap'), 1300);
+    root.style.setProperty('--swap-x', cx + 'px');
+    root.style.setProperty('--swap-y', cy + 'px');
+    if (document.startViewTransition) {
+      // the browser snapshots the page before and after, and the new one is
+      // revealed through a growing wavy edge: real colours, no filter, no flash
+      const far = Math.hypot(window.innerWidth, window.innerHeight) * 1.2;
+      root.style.setProperty('--wave-from', wavePath(cx, cy, 18));
+      root.style.setProperty('--wave-to', wavePath(cx, cy, far));
+      document.startViewTransition(() => applyTheme(next));
+    } else {
+      applyTheme(next);
+      themeWave(btn);
+    }
+    setTimeout(() => root.classList.remove('theme-swap'), 2200);
   });
 
   const menuBtn = $('#menuBtn');

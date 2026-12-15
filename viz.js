@@ -344,7 +344,7 @@ const Viz = (function () {
         [n.l, n.r].forEach(c => {
           if (!c) return;
           const a = px(n.v), b = px(c.v);
-          if (a && b) edges.push({ x1: a.px, y1: a.py, x2: b.px, y2: b.py });
+          if (a && b) edges.push({ a: n.v, b: c.v, x1: a.px, y1: a.py, x2: b.px, y2: b.py });
           walk(c);
         });
       };
@@ -571,10 +571,10 @@ const Viz = (function () {
   function renderList(fr) {
     const nodes = fr.nodes.map((v, i) => {
       const cls = (fr.hi && fr.hi[i]) ? fr.hi[i] : '';
-      return `<div class="node ${cls}"><div class="val">${v}</div><div class="lnk">${fr.doubly ? '⇄' : '→'}</div></div>`;
+      return `<div class="node ${cls}" data-rd-node="${i}"><div class="val">${v}</div><div class="lnk">${fr.doubly ? '⇄' : '→'}</div></div>`;
     }).join('');
-    return `<div><div class="nodes">${nodes}<span class="nullptr">nullptr</span></div>
-      <div class="list-label">head${fr.doubly ? '  ·  next and prev pointers' : ''}</div></div>`;
+    return `<div><div class="nodes" data-rd="dom" data-rd-mode="home">${nodes}<span class="nullptr">nullptr</span></div>
+      <div class="list-label">head${fr.doubly ? '  ·  next and prev pointers' : ''}  ·  drag any node</div></div>`;
   }
 
   function renderStack(fr) {
@@ -610,10 +610,11 @@ const Viz = (function () {
     if (!t || !t.nodes.length) return '<div class="nullptr">empty tree</div>';
     const cls = v => (fr.hi && fr.hi[v]) ? fr.hi[v] : '';
     const edges = t.edges.map(e =>
-      `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" class="tedge" />`).join('');
+      `<line data-rd-edge data-a="${e.a}" data-b="${e.b}" x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" class="tedge" />`).join('');
     const nodes = t.nodes.map(n =>
-      `<g class="tnode ${cls(n.v)}"><circle cx="${n.px}" cy="${n.py}" r="17" /><text x="${n.px}" y="${n.py + 5}" text-anchor="middle">${n.v}</text></g>`).join('');
-    return `<svg class="tree-svg" viewBox="0 0 420 ${t.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="binary search tree">${edges}${nodes}</svg>`;
+      `<g class="tnode ${cls(n.v)}" data-rd-node="${n.v}" data-x="${n.px}" data-y="${n.py}"><circle cx="${n.px}" cy="${n.py}" r="17" /><text x="${n.px}" y="${n.py + 5}" text-anchor="middle">${n.v}</text></g>`).join('');
+    return `<div><svg class="tree-svg" data-rd="svg" data-rd-mode="home" viewBox="0 0 420 ${t.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="binary search tree, drag any node">${edges}${nodes}</svg>
+      <div class="list-label">drag any node</div></div>`;
   }
 
   const RENDER = {

@@ -265,7 +265,7 @@ const Labs = (function () {
     function mount(host) {
       let edgeText = DEFAULT_EDGES;
       let built = build(edgeText);
-      let algo = 'bfs', start = 0, steps = [], at = 0, timer = null, msg = '', drag = null, dragMoved = false;
+      let algo = 'bfs', start = 0, steps = [], at = 0, timer = null, msg = '';
       let s3d = null, s3dOn = false;
       host.innerHTML =
         '<div class="gp-3d" data-gp-3d hidden></div>' +
@@ -322,6 +322,11 @@ const Labs = (function () {
       function paint() {
         const v = view();
         const G2 = g();
+        const prevSvg = live.querySelector('.gp-svg');
+        if (prevSvg && typeof Ragdoll !== 'undefined') {
+          const pos = Ragdoll.positions(prevSvg);
+          G2.nodes.forEach(n => { if (pos[n.id]) { n.x = pos[n.id].x; n.y = pos[n.id].y; } });
+        }
         const stateOf = id => {
           if (v.taken) return 'mst';
           if (v.cur === id) return 'cur';
@@ -346,14 +351,14 @@ const Labs = (function () {
             '<span class="gp-count">step ' + (steps.length ? at + 1 : 0) + ' / ' + steps.length + '</span>' +
           '</div>' +
           '<input class="gp-scrub" type="range" min="0" max="' + Math.max(0, steps.length - 1) + '" value="' + at + '" data-gp-scrub aria-label="Go to step">' +
-          '<svg class="gp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graph you can drag">' +
+          '<svg class="gp-svg" data-rd="svg" data-rd-mode="stay" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graph you can drag">' +
             G2.edges.map((e, ei) => {
               const a = G2.nodes[e.a], b = G2.nodes[e.b];
               const cls = 'gp-edge' + (edgeOn(e) ? ' on' : '') + (takenOn(e) ? ' taken' : '');
-              return '<g class="' + cls + '" data-edge="' + ei + '"><line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>' +
+              return '<g class="' + cls + '" data-edge="' + ei + '"><line data-rd-edge data-a="' + e.a + '" data-b="' + e.b + '" x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>' +
                 '<text x="' + ((a.x + b.x) / 2) + '" y="' + ((a.y + b.y) / 2 - 6) + '">' + e.w + '</text></g>';
             }).join('') +
-            G2.nodes.map(n => '<g class="gp-node ' + stateOf(n.id) + (n.id === start ? ' start' : '') + '" data-node="' + n.id + '">' +
+            G2.nodes.map(n => '<g class="gp-node ' + stateOf(n.id) + (n.id === start ? ' start' : '') + '" data-node="' + n.id + '" data-rd-node="' + n.id + '" data-x="' + n.x + '" data-y="' + n.y + '">' +
               '<circle cx="' + n.x + '" cy="' + n.y + '" r="17"/><text x="' + n.x + '" y="' + (n.y + 5) + '">' + n.label + '</text></g>').join('') +
           '</svg>' +
           '<p class="gp-log">' + v.log + '</p>' +
@@ -363,7 +368,7 @@ const Labs = (function () {
             '</ol></div>' : '') +
           (distRows ? '<div class="gp-dists">' + distRows + '</div>' : '') +
           '<p class="gp-cost">' + COST[algo] + '</p>' +
-          '<p class="gp-msg">edges as letter pairs and weights, for example A-B:4, B-C:2. Drag a node to move it, click one to set the start.</p>';
+          '<p class="gp-msg">edges as letter pairs and weights, for example A-B:4, B-C:2. Drag any node and the edges pull with it, click one to set the start.</p>';
 
         live.querySelectorAll('[data-algo]').forEach(b => b.addEventListener('click', () => { algo = b.dataset.algo; run(true); }));
         const threeBtn = live.querySelector('[data-gp3d]');
@@ -389,45 +394,18 @@ const Labs = (function () {
         }));
         const scrub = live.querySelector('[data-gp-scrub]');
         if (scrub) scrub.addEventListener('input', e => { stop(); frame(Number(e.target.value)); refresh3d(); });
+        /* the nodes are handed to the ragdoll: drag one and its edges pull the
+           neighbours along, then everything settles. A dropped node keeps its
+           new place, because this graph is a thing you arrange. */
         const svg = live.querySelector('.gp-svg');
-        svg.querySelectorAll('[data-node]').forEach(el => {
-          el.addEventListener('pointerdown', ev => {
-            ev.preventDefault();
-            drag = Number(el.dataset.node);
-            el.setPointerCapture && el.setPointerCapture(ev.pointerId);
-          });
+        if (svg && typeof Ragdoll !== 'undefined') Ragdoll.sync(svg);
+        if (svg) svg.querySelectorAll('[data-node]').forEach(el => {
           el.addEventListener('click', () => {
-            if (dragMoved) return;
+            if (typeof Ragdoll !== 'undefined' && Ragdoll.dragged(svg)) return;
             start = Number(el.dataset.node);
             run(true);
           });
         });
-        svg.addEventListener('pointermove', ev => {
-          if (drag === null) return;
-          dragMoved = true;
-          const r = svg.getBoundingClientRect();
-          const x = Math.max(24, Math.min(W - 24, ((ev.clientX - r.left) / r.width) * W));
-          const y = Math.max(24, Math.min(H - 24, ((ev.clientY - r.top) / r.height) * H));
-          G2.nodes[drag].x = x; G2.nodes[drag].y = y;
-          const gEl = svg.querySelector('[data-node="' + drag + '"]');
-          if (gEl) {
-            gEl.querySelector('circle').setAttribute('cx', x);
-            gEl.querySelector('circle').setAttribute('cy', y);
-            gEl.querySelector('text').setAttribute('x', x);
-            gEl.querySelector('text').setAttribute('y', y + 5);
-          }
-          G2.edges.forEach((e, ei) => {
-            if (e.a !== drag && e.b !== drag) return;
-            const gEdge = svg.querySelector('[data-edge="' + ei + '"]');
-            if (!gEdge) return;
-            const a = G2.nodes[e.a], b = G2.nodes[e.b], line = gEdge.querySelector('line'), label = gEdge.querySelector('text');
-            line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
-            line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-            label.setAttribute('x', (a.x + b.x) / 2); label.setAttribute('y', (a.y + b.y) / 2 - 6);
-          });
-        });
-        svg.addEventListener('pointerup', () => { drag = null; setTimeout(() => { dragMoved = false; }, 60); });
-        svg.addEventListener('pointercancel', () => { drag = null; });
 
         // the log scrolls on its own; a step you tap jumps the run to that step
         const logPanel = live.querySelector('[data-gp-log]');
@@ -1094,7 +1072,7 @@ const Labs = (function () {
         [n.l, n.r].forEach(c => {
           if (!c) return;
           const a = byV[n.v], b = byV[c.v];
-          if (a && b) edges.push({ x1: a.px, y1: a.py, x2: b.px, y2: b.py });
+          if (a && b) edges.push({ a: n.v, b: c.v, x1: a.px, y1: a.py, x2: b.px, y2: b.py });
           walk2(c);
         });
       };
@@ -1182,9 +1160,9 @@ const Labs = (function () {
             '<button class="btn sm' + (avl3dOn ? ' primary' : '') + '" type="button" data-avl3d aria-pressed="' + (avl3dOn ? 'true' : 'false') + '" title="Fly through the tree in 3D">3D</button>' +
             '<span class="gp-count">step ' + (at + 1) + ' / ' + steps.length + '</span>' +
           '</div>' +
-          '<svg class="gp-svg" viewBox="0 0 400 ' + Math.max(120, t.h) + '" role="img" aria-label="AVL tree">' +
-            t.edges.map(e => '<line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" class="avl-edge"/>').join('') +
-            t.nodes.map(n => '<g class="gp-node' + (n.v === st.act ? ' cur' : '') + '"><circle cx="' + n.px + '" cy="' + n.py + '" r="16"/>' +
+          '<svg class="gp-svg" data-rd="svg" data-rd-mode="home" viewBox="0 0 400 ' + Math.max(120, t.h) + '" role="img" aria-label="AVL tree, drag any node">' +
+            t.edges.map(e => '<line data-rd-edge data-a="' + e.a + '" data-b="' + e.b + '" x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" class="avl-edge"/>').join('') +
+            t.nodes.map(n => '<g class="gp-node' + (n.v === st.act ? ' cur' : '') + '" data-rd-node="' + n.v + '" data-x="' + n.px + '" data-y="' + n.py + '"><circle cx="' + n.px + '" cy="' + n.py + '" r="16"/>' +
               '<text x="' + n.px + '" y="' + (n.py + 4) + '">' + n.v + '</text>' +
               '<text x="' + (n.px + 20) + '" y="' + (n.py - 12) + '" class="avl-bf">' + (n.bf > 0 ? '+' : '') + n.bf + '</text></g>').join('') +
           '</svg>' +
@@ -1203,6 +1181,7 @@ const Labs = (function () {
           paint();
         });
         avl3dRefresh();
+        if (typeof Ragdoll !== 'undefined') Ragdoll.sync(live);
         live.querySelectorAll('[data-avl]').forEach(b => b.addEventListener('click', () => {
           const k = b.dataset.avl;
           if (k === 'next') at = Math.min(steps.length - 1, at + 1);

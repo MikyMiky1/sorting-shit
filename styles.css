@@ -2764,4 +2764,25 @@ body[data-group="home"]        { --accent-data: #ff1f8f; }
   color: #fff6e8 !important;
   border-color: #000 !important;
   box-shadow: inset 0 -3px 0 var(--accent-group, #ff9e00), 2px 2px 0 #000 !important;
-                    }
+}
+
+/* ---------- the blobs are back, the grid is out ----------
+   He asked for the soft shapes rather than the ruled grid, and for only one of
+   the two on the page. This restores the original ambient layer and removes the
+   grid; the drift, the opacity and the reduced-motion rule are the ones that
+   were already in the file. */
+.ambient { display: block !important; }
+.bg-drops { display: inline !important; }
+body::before { content: none !important; display: none !important; }
+
+/* ---------- one background per theme ----------
+   Light mode gets the ruled grid, dark mode gets the soft drifting blobs.
+   Neither theme carries both: the grid is not drawn in dark, the blobs are not
+   drawn in light. Both sit behind the content, and both are static or absent
+   when the system asks for reduced motion (the blobs lose their drift in that
+   media query, the grid never moved). */
+body::before { content: "" !important; display: block !important; }
+[data-theme="dark"] body::before { content: none !important; display: none !important; }
+.ambient, .bg-drops { display: none !important; }
+[data-theme="dark"] .ambient { display: block !important; }
+[data-theme="dark"] .bg-drops { display: inline !important; }

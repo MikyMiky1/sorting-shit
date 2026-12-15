@@ -1,4 +1,4 @@
-/* DataLab · ragdoll
+/* sorting shit · ragdoll
    One physics layer under every 2D linked structure on the site: the binary
    search tree, the singly and doubly linked lists, the graph lab and the AVL
    tree. Nodes are masses, edges are springs, and every node leans back toward

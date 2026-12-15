@@ -111,14 +111,14 @@ function renderNav(filter) {
     Object.keys(LAB_PAGES).map(k => ({ id: k, label: LAB_PAGES[k].label, color: LAB_PAGES[k].color }))
   );
   const exploreLink = `<div class="rail-group"><h2>Explore</h2>${exploreItems.map(it =>
-    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:var(--accent)"><span class="dot" style="--c:${it.color}"></span>${it.label}</a>`).join('')}</div>`;
+    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:var(--accent)"><span class="dot" style="--c:var(--accent)"></span>${it.label}</a>`).join('')}</div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));
     if (!items.length) return '';
     return `<div class="rail-group"><h2>${g.label}</h2>${items.map(t => `
       <a href="#/${t.id}" data-nav="${t.id}" class="${done.indexOf(t.id) !== -1 ? 'done' : ''}" style="--c:var(--accent)">
-        <span class="dot" style="--c:${g.color}"></span>${t.label}${done.indexOf(t.id) !== -1 ? '<span class="tick" aria-label="studied">✓</span>' : ''}
+        <span class="dot" style="--c:var(--accent)"></span>${t.label}${done.indexOf(t.id) !== -1 ? '<span class="tick" aria-label="studied">✓</span>' : ''}
       </a>`).join('')}</div>`;
   }).join('');
 

@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · app shell
+   sorting shit · app shell
    Router, navigation, rendering. Views are built from data.js.
    ============================================================ */
 
@@ -841,7 +841,7 @@ function homeHTML() {
     <section class="hero">
       <div class="hero-edge" aria-hidden="true"></div>
       <div class="hero-band" aria-hidden="true"></div>
-      <div class="hero-tag"><i></i>Built for CF216 · Data Structures</div>
+      <div class="hero-tag"><i></i>Built for the Data Structures course</div>
       <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
       <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
       <div class="hero-actions">
@@ -877,7 +877,7 @@ function homeHTML() {
       <button class="btn" data-export="print">Print / save as PDF</button>
       <button class="btn primary" data-export="file">Download one offline file</button>
       <button class="btn" data-export="install">Install as an app</button>
-      <p class="takeaway-note">The offline file is a single HTML page with the CSS and the code inside it, so it opens with no network and no server. Installing adds DataLab to your home screen and caches it for offline use.</p>
+      <p class="takeaway-note">The offline file is a single HTML page with the CSS and the code inside it, so it opens with no network and no server. Installing adds sorting shit to your home screen and caches it for offline use.</p>
     </div>
 
     <div class="section-label">Your data</div>

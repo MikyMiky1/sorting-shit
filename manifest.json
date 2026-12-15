@@ -1,7 +1,7 @@
 {
-  "name": "DataLab \u00b7 CF216 Data Structures",
-  "short_name": "DataLab",
-  "description": "Every structure in CF216, animated step by step, with the C++ and the complexity.",
+  "name": "sorting shit",
+  "short_name": "sorting shit",
+  "description": "Every structure in the course, animated step by step, with the C++ and the complexity.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · motion
+   sorting shit · motion
    The motion vocabulary of this site, in one place. Four ideas:
    a skeleton that resolves into the real content while something
    genuinely loads, an elastic pull at the ends of a panel that

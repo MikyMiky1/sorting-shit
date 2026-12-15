@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · labs
+   sorting shit · labs
    Pages that are not a step-through of one algorithm. Each lab is
    a self-contained module with its own mount().
    ============================================================ */

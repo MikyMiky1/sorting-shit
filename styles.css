@@ -2786,3 +2786,28 @@ body::before { content: "" !important; display: block !important; }
 .ambient, .bg-drops { display: none !important; }
 [data-theme="dark"] .ambient { display: block !important; }
 [data-theme="dark"] .bg-drops { display: inline !important; }
+
+/* ---------- the theme change arrives on the site's own wave ----------
+   Two bands of the leaving colour, shaped with the same silhouette as the hero
+   wave (same path, same preserveAspectRatio), open from the switch: one upward
+   with a wavy lower edge, one downward with a wavy upper edge. The new theme is
+   already applied underneath, so the change happens as the crest passes. */
+.theme-wave {
+  position: fixed; left: 0; right: 0; z-index: 9997; pointer-events: none;
+  height: var(--wave-h, 50vh);
+  background: var(--wave-colour, #0b0a0f);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H100 V11 C 88 19 76 5 64 11 C 52 17 40 6 28 12 C 16 18 8 8 0 13 Z' fill='black'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H100 V11 C 88 19 76 5 64 11 C 52 17 40 6 28 12 C 16 18 8 8 0 13 Z' fill='black'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  will-change: transform;
+}
+.theme-wave.above { top: 0; animation: wave-lift .6s cubic-bezier(.22,.61,.36,1) forwards; }
+.theme-wave.below { top: var(--wave-y, 50%); transform: scaleY(-1); animation: wave-drop .6s cubic-bezier(.22,.61,.36,1) forwards; }
+@keyframes wave-lift { from { transform: translateY(0); } to { transform: translateY(calc(-1 * var(--wave-h, 50vh))); } }
+@keyframes wave-drop { from { transform: translateY(0) scaleY(-1); } to { transform: translateY(var(--wave-h, 50vh)) scaleY(-1); } }
+/* the old radial wash is retired: the wave carries the change now */
+html.theme-swap::after { content: none; display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .theme-wave { display: none; }
+   }

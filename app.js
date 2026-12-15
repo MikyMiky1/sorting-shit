@@ -1118,43 +1118,6 @@ function closeDrawer() {
   if (s) s.classList.remove('on');
 }
 
-/* A rightward drag that starts in the first 28px of the screen opens the
-   drawer, the same as the menu button, and a leftward drag on the open drawer
-   closes it. The edge band is narrow on purpose: the visualiser's own drags
-   and the speed sliders all start further in, so the two never compete. Once
-   the gesture is clearly horizontal it claims the move, which is what stops
-   Chrome's back-swipe from taking it. */
-(function edgeSwipe() {
-  const EDGE = 28, TRIGGER = 56;
-  let sx = 0, sy = 0, tracking = false, claimed = false;
-  const rail = () => $('#rail');
-  document.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) { tracking = false; return; }
-    const t = e.touches[0];
-    const open = rail() && rail().classList.contains('open');
-    if (open) { sx = t.clientX; sy = t.clientY; tracking = true; claimed = false; return; }
-    if (t.clientX > EDGE) { tracking = false; return; }
-    sx = t.clientX; sy = t.clientY; tracking = true; claimed = false;
-  }, { passive: true });
-  document.addEventListener('touchmove', e => {
-    if (!tracking) return;
-    const t = e.touches[0];
-    if (!t) return;
-    const dx = t.clientX - sx, dy = t.clientY - sy;
-    if (!claimed) {
-      if (Math.abs(dx) < 12) return;
-      if (Math.abs(dy) > Math.abs(dx)) { tracking = false; return; }
-      claimed = true;
-    }
-    if (e.cancelable) e.preventDefault();
-    const open = rail() && rail().classList.contains('open');
-    if (!open && dx > TRIGGER) { tracking = false; openDrawer(); }
-    else if (open && dx < -TRIGGER) { tracking = false; closeDrawer(); }
-  }, { passive: false });
-  document.addEventListener('touchend', () => { tracking = false; claimed = false; }, { passive: true });
-  document.addEventListener('touchcancel', () => { tracking = false; claimed = false; }, { passive: true });
-})();
-
 /* ---------- take it with you ---------- */
 function printSheet() { window.print(); }
 
@@ -1232,36 +1195,9 @@ function wavePoints(from, to, step) {
   return pts;
 }
 
-function paintStrip() {
-  const strip = document.querySelector('.page-wave');
-  if (!strip) return;
-  if (strip) {
-    // the group colours, resolved through a probe so var() and color-mix resolve
-    const probe = document.createElement('span');
-    probe.style.cssText = 'position:absolute;left:-9999px;top:0;color:var(--accent-group)';
-    document.body.appendChild(probe);
-    const c1 = getComputedStyle(probe).color;
-    probe.style.color = 'var(--accent-group-2)';
-    const c2 = getComputedStyle(probe).color;
-    probe.remove();
-    // colour two is a block whose left edge snakes down the strip and is blurred,
-    // so the handover from one colour to the next follows a wave and fades in
-    const bandSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 30" preserveAspectRatio="none">' +
-      '<defs><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs>' +
-      '<rect width="400" height="30" fill="' + c1 + '"/>' +
-      '<path filter="url(#s)" fill="' + c2 + '" d="M228 0 C 244 7, 258 14, 252 22 C 248 27, 256 30, 262 30 L 470 30 L 470 0 Z"/>' +
-      '</svg>';
-    strip.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(bandSvg) + '")';
-    strip.style.backgroundSize = '100% 100%';
-    strip.style.backgroundRepeat = 'no-repeat';
-  }
-}
-
 function paintWave() {
   const band = document.querySelector('.hero-band');
   const edge = document.querySelector('.hero-edge');
-  // topic pages have no hero band, so the strip is painted before this bail-out
-  paintStrip();
   if (!band || !edge) return;
   const tile = wavePoints(0, WAVE.period, 10);
   const d = 'M0 0 H' + WAVE.period + ' ' +
@@ -1279,6 +1215,24 @@ function paintWave() {
   const ribbonSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + WAVE.period + ' ' + WAVE.height +
     '" preserveAspectRatio="none"><path d="' + ribbonD + '" fill="#000"/></svg>';
   const ribbonUri = 'url("data:image/svg+xml,' + encodeURIComponent(ribbonSvg) + '")';
+  // the topic pages get the same moving edge, in a tile that fits their 30px band
+  const strip = document.querySelector('.page-wave');
+  if (strip) {
+    const small = { period: WAVE.period, amp: 5, base: 13, height: 30 };
+    const spts = [];
+    for (let x = 0; x <= small.period; x += 10) spts.push([x, small.base + small.amp * Math.sin((x / small.period) * Math.PI * 2)]);
+    const sd = 'M0 0 H' + small.period + ' ' + spts.slice().reverse().map(p2 => 'L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1)).join(' ') + ' Z';
+    const ssvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + small.period + ' ' + small.height +
+      '" preserveAspectRatio="none"><path d="' + sd + '" fill="#000"/></svg>';
+    const suri = 'url("data:image/svg+xml,' + encodeURIComponent(ssvg) + '")';
+    strip.style.webkitMaskImage = suri;
+    strip.style.maskImage = suri;
+    strip.style.webkitMaskSize = small.period + 'px ' + small.height + 'px';
+    strip.style.maskSize = small.period + 'px ' + small.height + 'px';
+    strip.style.webkitMaskRepeat = 'repeat-x';
+    strip.style.maskRepeat = 'repeat-x';
+  }
+
   if (band) {
     band.style.webkitMaskImage = uri;
     band.style.maskImage = uri;
@@ -1514,12 +1468,11 @@ function seedLayer(layer, n, opt) {
 /* A wavy circle as an SVG path, used for the theme reveal. Both the small
    opening shape and the final one are generated the same way, so the browser
    can interpolate one into the other and the crest keeps its shape as it grows. */
-function wavePath(cx, cy, R, amp) {
-  const N = 64, LOBES = 8;
+function wavePath(cx, cy, R) {
+  const N = 48, amp = Math.max(2.5, R * 0.045);
   const pt = i => {
     const a = (Math.PI * 2 * i) / N;
-    // two harmonics so the crest curls unevenly instead of reading as a gear
-    const r = R + amp * Math.sin(LOBES * a + 0.6) + amp * 0.38 * Math.sin(3 * a + 1.9);
+    const r = R + amp * Math.sin(5 * a + 0.6);
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   };
   let p0 = pt(0);
@@ -1599,27 +1552,21 @@ function boot() {
     if (reduced) { applyTheme(next); return; }
     const cx = Math.round(btn.left + btn.width / 2);
     const cy = Math.round(btn.top + btn.height / 2);
-    // the wash overlay is only for the fallback path: inside a view transition
-    // it would be baked into the incoming snapshot and flick off at the end
-    root.classList.add(document.startViewTransition ? 'theme-no-trans' : 'theme-swap');
+    root.classList.add('theme-swap');
     root.style.setProperty('--swap-x', cx + 'px');
     root.style.setProperty('--swap-y', cy + 'px');
     if (document.startViewTransition) {
       // the browser snapshots the page before and after, and the new one is
       // revealed through a growing wavy edge: real colours, no filter, no flash
-      const reach = Math.hypot(window.innerWidth, window.innerHeight);
-      // the crest keeps its curl the whole way, and the final circle is pushed
-      // past every corner so the sweep ends off-screen instead of snapping
-      const far = reach * 1.35;
-      root.style.setProperty('--wave-from', wavePath(cx, cy, 16, 7));
-      root.style.setProperty('--wave-to', wavePath(cx, cy, far, far * 0.085));
-      const vt = document.startViewTransition(() => applyTheme(next));
-      if (vt && vt.finished) vt.finished.then(() => root.classList.remove('theme-swap'));
+      const far = Math.hypot(window.innerWidth, window.innerHeight) * 1.2;
+      root.style.setProperty('--wave-from', wavePath(cx, cy, 18));
+      root.style.setProperty('--wave-to', wavePath(cx, cy, far));
+      document.startViewTransition(() => applyTheme(next));
     } else {
       applyTheme(next);
       themeWave(btn);
     }
-    setTimeout(() => { root.classList.remove('theme-swap'); root.classList.remove('theme-no-trans'); }, 2200);
+    setTimeout(() => root.classList.remove('theme-swap'), 2200);
   });
 
   const menuBtn = $('#menuBtn');

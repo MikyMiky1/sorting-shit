@@ -2583,6 +2583,15 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
   --ink-0: #fffaf0; --ink-1: #fff3df; --ink-2: #ffedd2;
   --line: #141016; --line-2: #141016;
 }
+[data-theme="light"] .three-stage {
+  background: #fffaf0 !important;
+  box-shadow: inset 0 0 0 1px #e8d8bf, 4px 4px 0 rgba(16, 14, 18, .14) !important;
+}
+[data-theme="light"] .three-hud .hud-cell,
+[data-theme="light"] .s3d-hud .hud-cell { background: #fff3df; color: #141016; border-color: #141016; }
+[data-theme="light"] .three-hint { color: rgba(20, 16, 22, .62); }
+[data-theme="light"] .hud-cell b { color: #8a5a00; }
+[data-theme="light"] .hud-focus { color: #141016; }
 [data-theme="light"] .mem-region-head { background: #ffe4bd !important; border-bottom-color: #141016; }
 [data-theme="light"] .mem-region-head b,
 [data-theme="light"] .mem-region .mem-chip b { color: #141016; }

@@ -2514,6 +2514,18 @@ body[data-group] { --accent: var(--accent-group); --accent-2: var(--accent-group
 .panel-title { color: var(--fg); }
 .ex-topic, .viz-op, .bo-legend b { color: var(--accent-group); }
 
+/* The drawer lives inside .shell, and .shell and .foot both sat at z-index 1,
+   so the footer (later in the DOM) painted over the open drawer. The shell now
+   sits one level up, which keeps the drawer above the footer at every scroll
+   position without moving either of them. */
+.shell { z-index: 2; }
+
+/* the benchmark rows: one plain line under each input name, saying what the
+   input is and why it matters, so the table explains itself */
+.bk-note { display: block; font-size: 11.5px; line-height: 1.4; color: var(--fg-3); max-width: 62ch; font-family: var(--font); letter-spacing: 0; }
+.table-wrap td { vertical-align: top; }
+.bk-noterow td { padding-top: 0; padding-bottom: 8px; border-top: 0; }
+
 /* ---------- 3. the grid: structure instead of soft blobs ---------- */
 .ambient, .bg-drops { display: none !important; }
 body::before {
@@ -3036,4 +3048,4 @@ html.theme-swap::after { content: none; display: none; }
   content: none !important;
   display: none !important;
   background: none !important;
-             }
+   }

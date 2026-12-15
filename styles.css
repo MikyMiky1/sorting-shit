@@ -2687,6 +2687,23 @@ h2, .block h3, .takeaway-note, .data-note { font-size: 16.5px; line-height: 1.35
 .mem-region .mem-addr { color: #b3a8bd; }
 .mem-region .mem-byte { border-color: #000; }
 .viz-stage .btn, .viz-stage .icon-btn { border-color: #000; background: #2b2336; color: #fff6e8; box-shadow: 2px 2px 0 #000; }
+/* Dark mode has no black-on-black edge to read, so the same hard offset is
+   drawn in paper instead: a warm rim and a deeper drop, which is what makes a
+   control look raised when the page behind it is already dark. */
+[data-theme="dark"] .viz-stage .btn,
+[data-theme="dark"] .viz-stage .icon-btn,
+[data-theme="dark"] .viz-bar .btn,
+[data-theme="dark"] .viz-bar .icon-btn {
+  border-color: rgba(255, 246, 232, .55);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 246, 232, .16);
+}
+[data-theme="dark"] .viz-stage .btn:hover,
+[data-theme="dark"] .viz-bar .btn:hover { border-color: rgba(255, 246, 232, .7); }
+[data-theme="dark"] .viz-stage .btn.primary,
+[data-theme="dark"] .viz-bar .btn.primary {
+  border-color: rgba(255, 246, 232, .65);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
 .viz-stage .btn:hover { background: #3a3046; }
 .viz-stage .btn.primary { background: var(--accent-group); color: #111014; border-color: #000; }
 .viz-stage .viz-state, .viz-stage .viz-state-grid div { background: transparent; }
@@ -2895,6 +2912,28 @@ body::before { content: "" !important; display: block !important; }
   will-change: transform;
 }
 @keyframes wave-grow { to { transform: scale(1); } }
+
+/* ---------- the reveal itself ----------
+   The browser takes a snapshot before and after the theme change; the new one
+   is unveiled through a wavy edge that grows out of the switch. Because both
+   snapshots carry the real colours, nothing is inverted and nothing flashes:
+   the page simply changes colour behind a soft crest that eases out. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  animation: wave-reveal 2s cubic-bezier(.22,.61,.36,1) forwards;
+  clip-path: var(--wave-from, circle(0% at 50% 0%));
+  will-change: clip-path;
+}
+@keyframes wave-reveal {
+  from { clip-path: var(--wave-from, circle(0% at 50% 0%)); }
+  to { clip-path: var(--wave-to, circle(150% at 50% 0%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) { animation: none; clip-path: none; }
+  ::view-transition-old(root) { animation: none; }
+}
+
 /* the old radial wash is retired: the wave carries the change now */
 html.theme-swap::after { content: none; display: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -2913,4 +2952,4 @@ html.theme-swap::after { content: none; display: none; }
   content: none !important;
   display: none !important;
   background: none !important;
-   }
+         }

@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · visualiser
+   sorting shit · visualiser
    Every algorithm here is a step generator. A generator returns
    frames; a frame is a caption plus a snapshot of the structure.
    The player walks the frames and the renderer draws them.

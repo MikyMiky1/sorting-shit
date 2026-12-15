@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · content model
+   sorting shit · content model
    Everything the site teaches lives here. Views are generated
    from this data, so adding a topic means adding one object.
    ============================================================ */

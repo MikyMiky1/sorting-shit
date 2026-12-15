@@ -83,11 +83,26 @@ const ThreeD = (function () {
   /* The scene is its own dark viewport in both themes, the way a 3D
      viewport is in any editor. The panel around it follows the theme. */
   function readColours() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
     colours = {
-      fg: '#fff6e8', ink: '#141016',
+      fg: light ? '#141016' : '#fff6e8',
+      ink: light ? '#fffaf0' : '#141016',
+      line: light ? '#4b4149' : '#fff6e8',
+      grid: light ? '#141016' : '#fff6e8',
       ring: ['#ff1f8f', '#00d9ff', '#ffd400', '#ff6a00', '#00c46a'],
       accent: '#ff1f8f',
     };
+  }
+
+  /* In light mode the viewport is cream, so the two sentinel colours swap:
+     whatever was ink becomes paper and whatever was paper becomes ink. Brand
+     colours are left alone. */
+  function mapCol(c) {
+    if (!c) return c;
+    const k = String(c).toLowerCase();
+    if (k === '#fff6e8' || k === '#ded4e2') return colours.fg;
+    if (k === '#141016' || k === '#0b0a0f' || k === '#111014') return colours.ink;
+    return c;
   }
 
   /* ---------- maths ---------- */
@@ -588,7 +603,7 @@ const ThreeD = (function () {
         if (!ctx || !W || !H) return;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#141016';
+        ctx.fillStyle = colours.ink;
         ctx.fillRect(0, 0, W, H);
         const b = basis(), f = Math.min(W, H) * 1.05, cx = W / 2, cy = H / 2 + Math.min(46, H * 0.1);
 
@@ -599,7 +614,7 @@ const ThreeD = (function () {
             const c = project({ x: R, y: 0, z: i }, b, f, cx, cy);
             const d = project({ x: i, y: 0, z: -R }, b, f, cx, cy);
             const e = project({ x: i, y: 0, z: R }, b, f, cx, cy);
-            ctx.strokeStyle = '#fff6e8';
+            ctx.strokeStyle = colours.grid;
             ctx.globalAlpha = 0.07;
             ctx.lineWidth = 1;
             if (a && c) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke(); }
@@ -614,7 +629,7 @@ const ThreeD = (function () {
           ctx.beginPath();
           ctx.moveTo(A.x, A.y);
           ctx.lineTo(B.x, B.y);
-          ctx.strokeStyle = l.c || '#fff6e8';
+          ctx.strokeStyle = l.c ? mapCol(l.c) : colours.line;
           ctx.globalAlpha = l.alpha == null ? 0.55 : l.alpha;
           ctx.lineWidth = Math.max(1, ((l.w || 2) * ((A.s + B.s) / 2)) / 26);
           ctx.stroke();
@@ -627,10 +642,10 @@ const ThreeD = (function () {
           const r = Math.max(5, Math.min(34, (n.r || 0.4) * p.s));
           ctx.beginPath();
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = n.c || '#8b7d95';
+          ctx.fillStyle = mapCol(n.c || '#8b7d95');
           ctx.fill();
           ctx.lineWidth = n.on ? 4 : 2.5;
-          ctx.strokeStyle = n.on ? '#fff6e8' : '#000';
+          ctx.strokeStyle = n.on ? colours.fg : '#000';
           ctx.stroke();
           if (n.on) {
             ctx.beginPath();
@@ -640,7 +655,7 @@ const ThreeD = (function () {
             ctx.stroke();
           }
           if (n.label != null && r >= 5.5) {
-            ctx.fillStyle = n.text || '#111014';
+            ctx.fillStyle = mapCol(n.text || '#111014');
             ctx.font = '800 ' + Math.max(9, Math.min(19, r * 0.95)) + 'px ui-monospace, Menlo, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';

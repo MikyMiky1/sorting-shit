@@ -1465,27 +1465,21 @@ function seedLayer(layer, n, opt) {
    switch: one opens upward with a wavy lower edge, one opens downward with a
    wavy upper edge, so the new theme is revealed behind the crest as it passes
    instead of all at once. The theme itself is applied before this runs. */
-function themeWave(rect, colour) {
+function themeWave(rect) {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cx = Math.round(rect.left + rect.width / 2);
   const cy = Math.round(rect.top + rect.height / 2);
-  const up = document.createElement('div');
-  const down = document.createElement('div');
-  up.className = 'theme-wave above';
-  down.className = 'theme-wave below';
-  up.style.setProperty('--wave-h', Math.max(80, cy) + 'px');
-  up.style.setProperty('--wave-colour', colour);
-  down.style.setProperty('--wave-h', Math.max(80, window.innerHeight - cy) + 'px');
-  down.style.setProperty('--wave-colour', colour);
-  down.style.setProperty('--wave-y', cy + 'px');
-  up.setAttribute('aria-hidden', 'true');
-  down.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(up);
-  document.body.appendChild(down);
-  // the crest starts where the finger was, and the wave is wide enough to read
-  // on a phone without ever leaving a horizontal edge
-  up.style.setProperty('--wave-x', cx + 'px');
-  setTimeout(() => { up.remove(); down.remove(); }, 1300);
+  const base = document.createElement('div');
+  const hole = document.createElement('div');
+  base.className = 'theme-wave';
+  hole.className = 'theme-wave hole';
+  hole.style.setProperty('--bx', cx + 'px');
+  hole.style.setProperty('--by', cy + 'px');
+  base.setAttribute('aria-hidden', 'true');
+  hole.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(base);
+  document.body.appendChild(hole);
+  setTimeout(() => { base.remove(); hole.remove(); }, 1300);
 }
 
 function boot() {
@@ -1541,7 +1535,7 @@ function boot() {
     root.style.setProperty('--swap-y', Math.round(btn.top + btn.height / 2) + 'px');
     // the theme applies first, then the wave passes over it: nothing waits
     applyTheme(next);
-    themeWave(btn, leaving);
+    themeWave(btn);
     setTimeout(() => root.classList.remove('theme-swap'), 1300);
   });
 

@@ -819,42 +819,36 @@ function threeDHTML() {
 /* ---------- home ---------- */
 function homeHTML() {
   // (the export buttons live at the bottom of the home page)
-  const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
-    const items = TOPICS.filter(t => t.group === g.id);
-    return items.map(t => `
-      <a class="tile" href="#/${t.id}" style="--c:${g.color};--c-on:${g.on}">
-        <div class="tile-k">${g.label}</div>
+  const rows = items => items.map(t => `
+      <a class="tile" href="#/${t.id}">
         <div class="tile-t">${t.label}</div>
         <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
       </a>`).join('');
+  const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
+    const items = TOPICS.filter(t => t.group === g.id);
+    if (!items.length) return '';
+    return `<div class="tile-group">${g.label}</div><div class="tiles">${rows(items)}</div>`;
   }).join('');
 
-  const refs = TOPICS.filter(t => t.group === 'reference').map(t => `
-    <a class="tile" href="#/${t.id}" style="--c:${GROUPS[6].color};--c-on:${GROUPS[6].on}">
-      <div class="tile-k">Reference</div>
-      <div class="tile-t">${t.label}</div>
-      <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
-    </a>`).join('');
+  const refs = `<div class="tile-group">Reference</div><div class="tiles">${rows(TOPICS.filter(t => t.group === 'reference'))}</div>`;
 
   return `
   <div style="--accent:var(--brand);--accent-2:var(--brand-2)">
     <section class="hero">
       <div class="hero-edge" aria-hidden="true"></div>
       <div class="hero-band" aria-hidden="true"></div>
-      <div class="hero-tag"><i></i>Built for the Data Structures course</div>
-      <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
-      <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
+      <div class="hero-tag">20 topics · the C++ and the cost for each</div>
+      <h1 tabindex="-1">Data structures,<br><em>in the order it is taught</em>.</h1>
+      <p>Arrays and pointers, Big-O, linear and binary search, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Every topic has the idea in plain words, a step-through you can play, the C++ you are expected to write, and the complexity you are expected to state.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="#/foundations">Start at the beginning</a>
+        <a class="btn primary" href="#/foundations">Start at topic 01</a>
         <a class="btn" href="#/cheat">Complexity cheat sheet</a>
       </div>
     </section>
 
-    <div class="section-label">The course, in order</div>
-    <div class="tiles">${tiles}</div>
+    ${tiles}
 
-    <div class="section-label">Reference</div>
-    <div class="tiles">${refs}</div>
+    ${refs}
 
     <div class="section-label">How to use it</div>
     <div class="blocks">

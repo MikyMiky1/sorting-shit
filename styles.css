@@ -3050,3 +3050,15 @@ html.theme-swap::after { content: none; display: none; }
   display: none !important;
   background: none !important;
    }
+
+/* --- ragdoll: every 2D linked structure is draggable ---
+   The nodes move on their own, so the drag must not fight a transition and
+   a drag on a node must not scroll the page sideways. */
+[data-rd-node] { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+[data-rd] { -webkit-user-drag: none; }
+[data-rd-node].rd-grab { cursor: grabbing; }
+[data-rd="dom"] .node { transition: background .22s linear, opacity .25s linear, box-shadow .25s var(--snap); }
+[data-rd="svg"] { touch-action: pan-y; }
+@media (prefers-reduced-motion: reduce) {
+  [data-rd-node] { cursor: grab; }
+   }

@@ -1,5 +1,5 @@
 /* ============================================================
-   DataLab · autograder
+   sorting shit · autograder
    Three languages, one harness, real problems.
 
    JavaScript runs in a worker. Python runs in a worker on real

@@ -1460,6 +1460,34 @@ function seedLayer(layer, n, opt) {
 
 
 
+/* The theme change arrives on the site's own wave.
+   Two bands of the leaving colour, both shaped like the hero wave, start at the
+   switch: one opens upward with a wavy lower edge, one opens downward with a
+   wavy upper edge, so the new theme is revealed behind the crest as it passes
+   instead of all at once. The theme itself is applied before this runs. */
+function themeWave(rect, colour) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cx = Math.round(rect.left + rect.width / 2);
+  const cy = Math.round(rect.top + rect.height / 2);
+  const up = document.createElement('div');
+  const down = document.createElement('div');
+  up.className = 'theme-wave above';
+  down.className = 'theme-wave below';
+  up.style.setProperty('--wave-h', Math.max(80, cy) + 'px');
+  up.style.setProperty('--wave-colour', colour);
+  down.style.setProperty('--wave-h', Math.max(80, window.innerHeight - cy) + 'px');
+  down.style.setProperty('--wave-colour', colour);
+  down.style.setProperty('--wave-y', cy + 'px');
+  up.setAttribute('aria-hidden', 'true');
+  down.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(up);
+  document.body.appendChild(down);
+  // the crest starts where the finger was, and the wave is wide enough to read
+  // on a phone without ever leaving a horizontal edge
+  up.style.setProperty('--wave-x', cx + 'px');
+  setTimeout(() => { up.remove(); down.remove(); }, 720);
+}
+
 function boot() {
   initTheme();
   startShapeBeat();
@@ -1504,13 +1532,16 @@ function boot() {
     const next = now === 'light' ? 'dark' : 'light';
     if (typeof Sound !== 'undefined') Sound.play('theme');
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { applyTheme(next); return; }
-    root.classList.add('theme-swap');
-    // the wipe starts from the button that was pressed
     const btn = $('#themeBtn').getBoundingClientRect();
+    if (reduced) { applyTheme(next); return; }
+    // the colour of the theme that is leaving: the wave carries it away
+    const leaving = getComputedStyle(root).getPropertyValue('--ink-0').trim() || (now === 'dark' ? '#0b0a0f' : '#fff6e8');
+    root.classList.add('theme-swap');
     root.style.setProperty('--swap-x', Math.round(btn.left + btn.width / 2) + 'px');
     root.style.setProperty('--swap-y', Math.round(btn.top + btn.height / 2) + 'px');
+    // the theme applies first, then the wave passes over it: nothing waits
     applyTheme(next);
+    themeWave(btn, leaving);
     setTimeout(() => root.classList.remove('theme-swap'), 460);
   });
 

@@ -705,7 +705,7 @@ const LAB_PAGES = {
     color: '#FF1F8F',
     kicker: 'Explore · Practice',
     title: 'Drill, <em>then drill again</em>',
-    lead: 'Twenty four questions in the shape of the exam: pick the structure, trace the code, state the cost. Questions you miss come back first, questions you get right come back later, and the wrong list is kept in this browser.',
+    lead: (typeof QUESTION_BANK !== 'undefined' ? QUESTION_BANK.length : 24) + ' questions in the shape of the exam: pick the structure, trace the code, state the cost. Questions you miss come back first, questions you get right come back later, and the wrong list is kept in this browser.',
     chips: ['spaced repetition', 'wrong-answer list', 'saved locally'],
     mount: host => Labs.Exam.mount(host),
     blocks: [
@@ -1299,7 +1299,6 @@ function paintWave() {
     edge.style.maskSize = WAVE.period + 'px ' + WAVE.height + 'px';
     edge.style.webkitMaskRepeat = 'repeat-x';
     edge.style.maskRepeat = 'repeat-x';
-    edge.style.background = '#000';
   }
 }
 

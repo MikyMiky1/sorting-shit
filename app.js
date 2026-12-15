@@ -1485,7 +1485,7 @@ function themeWave(rect, colour) {
   // the crest starts where the finger was, and the wave is wide enough to read
   // on a phone without ever leaving a horizontal edge
   up.style.setProperty('--wave-x', cx + 'px');
-  setTimeout(() => { up.remove(); down.remove(); }, 720);
+  setTimeout(() => { up.remove(); down.remove(); }, 1300);
 }
 
 function boot() {
@@ -1542,7 +1542,7 @@ function boot() {
     // the theme applies first, then the wave passes over it: nothing waits
     applyTheme(next);
     themeWave(btn, leaving);
-    setTimeout(() => root.classList.remove('theme-swap'), 460);
+    setTimeout(() => root.classList.remove('theme-swap'), 1300);
   });
 
   const menuBtn = $('#menuBtn');

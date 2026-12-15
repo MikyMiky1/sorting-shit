@@ -1611,11 +1611,14 @@ nav.rail a[aria-current="page"] { color: var(--c-on, #FFF6E8); background: var(-
 .hero-edge {
   position: absolute; left: -8px; right: -8px; top: -3px;
   height: 150px; z-index: -1; pointer-events: none;
-  background: #0d0b12;
+  background: #000;
   -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
   -webkit-mask-position: 0 0; mask-position: 0 0;
   animation: wave-flow 9s linear infinite;
 }
+/* dark mode draws the wave edge in paper white instead of black: a black stroke
+   on a near-black page was invisible as a stroke and just ate the wave. */
+[data-theme="dark"] .hero-edge { background: var(--paper); }
 @keyframes wave-flow {
   from { -webkit-mask-position: 0 0; mask-position: 0 0; }
   to   { -webkit-mask-position: -220px 0; mask-position: -220px 0; }
@@ -3046,4 +3049,4 @@ html.theme-swap::after { content: none; display: none; }
   content: none !important;
   display: none !important;
   background: none !important;
-                   }
+   }

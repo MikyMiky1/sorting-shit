@@ -3222,7 +3222,7 @@ body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rende
 }
 .rail .dot {
   width: 5px; height: 5px; border-radius: 1px !important;
-  background: var(--c, var(--accent)) !important; opacity: .5;
+  background: var(--accent) !important; opacity: .55;
   box-shadow: none !important;
 }
 .rail a[aria-current="page"] .dot { opacity: 1; }

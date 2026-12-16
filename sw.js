@@ -3,7 +3,7 @@
    build, so a deploy is never hidden behind an old cache. The cache is only
    the fallback for when the network is gone. Bump CACHE whenever the file
    list changes. */
-const CACHE = 'datalab-v29';
+const CACHE = 'datalab-v28';
 const FILES = [
   './', './index.html', './styles.css', './data.js', './viz.js', './questions.js',
   './sound.js', './motion.js', './ragdoll.js', './three3d.js', './cppsub.js', './autograder.js', './labs.js', './app.js', './favicon.svg',

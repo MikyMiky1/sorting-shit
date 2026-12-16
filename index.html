@@ -4,20 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>sorting shit</title>
-<meta name="description" content="Data structures in the order the course teaches them: arrays and pointers, Big-O, linear and binary search, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each topic has a step-through, the C++ and the complexity.">
-<meta name="theme-color" content="#0B0D11" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+<meta name="description" content="Interactive Data Structures: arrays, pointers, Big-O, linear and binary search, five sorting algorithms, linked lists, stacks, queues, hash tables, trees and graphs, each with an animation and C++ code.">
+<meta name="theme-color" content="#07070c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f6fa" media="(prefers-color-scheme: light)">
 <meta name="author" content="Miky Mikx">
-<meta property="og:title" content="sorting shit · Data structures">
-<meta property="og:description" content="Every structure in the course, in course order, with a step-through, the C++ and the complexity.">
+<meta property="og:title" content="sorting shit">
+<meta property="og:description" content="Every structure in the course, animated, with C++ and complexity.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="manifest" href="manifest.json">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&family=Schibsted+Grotesk:wght@400..900&display=swap">
-<link rel="stylesheet" href="styles.css?v=25">
+<link rel="stylesheet" href="styles.css?v=24">
 <script>
   try {
     var t = localStorage.getItem('datalab-theme');
@@ -27,8 +24,12 @@
 </script>
 </head>
 <body>
+<canvas class="bg-drops" aria-hidden="true"></canvas>
+
 <a class="skip" href="#view">Skip to content</a>
 
+<div class="ambient" aria-hidden="true">
+  <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
 </div>
 
 <header class="bar">
@@ -51,6 +52,9 @@
   </button>
 </header>
 
+<div class="page-wave" aria-hidden="true"></div>
+
+
 <noscript>
   <div style="max-width:640px;margin:40px auto;padding:20px;border:1px solid rgba(255,255,255,.15);border-radius:16px;font:16px/1.6 system-ui;color:#e8e8f0">
     <strong>sorting shit needs JavaScript.</strong> The topic content and the step-through visualisers are rendered in the browser, so nothing shows without it. Enable JavaScript for this page and reload.
@@ -71,7 +75,7 @@
   </a>
 </footer>
 
-<script src="data.js?v=25"></script>
+<script src="data.js?v=9"></script>
 <script src="viz.js?v=23"></script>
 <script src="questions.js?v=23"></script>
 <script src="sound.js?v=9"></script>
@@ -81,6 +85,6 @@
 <script src="cppsub.js?v=9"></script>
 <script src="autograder.js?v=9"></script>
 <script src="labs.js?v=23"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

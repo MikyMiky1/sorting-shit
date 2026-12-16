@@ -106,19 +106,19 @@ function renderNav(filter) {
   const totalTopics = TOPICS.filter(t => t.id !== 'home').length;
   const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
   const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
-  const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#4f46e5;--c-on:#FFF6E8"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
+  const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:var(--accent)"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
   const exploreItems = [{ id: '3d', label: '3D explorer', color: '#8b5cf6' }].concat(
     Object.keys(LAB_PAGES).map(k => ({ id: k, label: LAB_PAGES[k].label, color: LAB_PAGES[k].color }))
   );
   const exploreLink = `<div class="rail-group"><h2>Explore</h2>${exploreItems.map(it =>
-    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:${it.color};--c-on:#FFF6E8"><span class="dot" style="--c:${it.color}"></span>${it.label}</a>`).join('')}</div>`;
+    `<a href="#/${it.id}" data-nav="${it.id}" style="--c:var(--accent)"><span class="dot" style="--c:var(--accent)"></span>${it.label}</a>`).join('')}</div>`;
 
   const groups = GROUPS.map(g => {
     const items = TOPICS.filter(t => t.group === g.id && match(t));
     if (!items.length) return '';
     return `<div class="rail-group"><h2>${g.label}</h2>${items.map(t => `
-      <a href="#/${t.id}" data-nav="${t.id}" class="${done.indexOf(t.id) !== -1 ? 'done' : ''}" style="--c:${g.color};--c-on:${g.on}">
-        <span class="dot" style="--c:${g.color}"></span>${t.label}${done.indexOf(t.id) !== -1 ? '<span class="tick" aria-label="studied">✓</span>' : ''}
+      <a href="#/${t.id}" data-nav="${t.id}" class="${done.indexOf(t.id) !== -1 ? 'done' : ''}" style="--c:var(--accent)">
+        <span class="dot" style="--c:var(--accent)"></span>${t.label}${done.indexOf(t.id) !== -1 ? '<span class="tick" aria-label="studied">✓</span>' : ''}
       </a>`).join('')}</div>`;
   }).join('');
 
@@ -819,42 +819,36 @@ function threeDHTML() {
 /* ---------- home ---------- */
 function homeHTML() {
   // (the export buttons live at the bottom of the home page)
-  const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
-    const items = TOPICS.filter(t => t.group === g.id);
-    return items.map(t => `
-      <a class="tile" href="#/${t.id}" style="--c:${g.color};--c-on:${g.on}">
-        <div class="tile-k">${g.label}</div>
+  const rows = items => items.map(t => `
+      <a class="tile" href="#/${t.id}">
         <div class="tile-t">${t.label}</div>
         <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
       </a>`).join('');
+  const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
+    const items = TOPICS.filter(t => t.group === g.id);
+    if (!items.length) return '';
+    return `<div class="tile-group">${g.label}</div><div class="tiles">${rows(items)}</div>`;
   }).join('');
 
-  const refs = TOPICS.filter(t => t.group === 'reference').map(t => `
-    <a class="tile" href="#/${t.id}" style="--c:${GROUPS[6].color};--c-on:${GROUPS[6].on}">
-      <div class="tile-k">Reference</div>
-      <div class="tile-t">${t.label}</div>
-      <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
-    </a>`).join('');
+  const refs = `<div class="tile-group">Reference</div><div class="tiles">${rows(TOPICS.filter(t => t.group === 'reference'))}</div>`;
 
   return `
   <div style="--accent:var(--brand);--accent-2:var(--brand-2)">
     <section class="hero">
       <div class="hero-edge" aria-hidden="true"></div>
       <div class="hero-band" aria-hidden="true"></div>
-      <div class="hero-tag"><i></i>Built for the Data Structures course</div>
-      <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
-      <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
+      <div class="hero-tag">20 topics · the C++ and the cost for each</div>
+      <h1 tabindex="-1">Data structures,<br><em>in the order it is taught</em>.</h1>
+      <p>Arrays and pointers, Big-O, linear and binary search, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Every topic has the idea in plain words, a step-through you can play, the C++ you are expected to write, and the complexity you are expected to state.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="#/foundations">Start at the beginning</a>
+        <a class="btn primary" href="#/foundations">Start at topic 01</a>
         <a class="btn" href="#/cheat">Complexity cheat sheet</a>
       </div>
     </section>
 
-    <div class="section-label">The course, in order</div>
-    <div class="tiles">${tiles}</div>
+    ${tiles}
 
-    <div class="section-label">Reference</div>
-    <div class="tiles">${refs}</div>
+    ${refs}
 
     <div class="section-label">How to use it</div>
     <div class="blocks">

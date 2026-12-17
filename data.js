@@ -5,13 +5,13 @@
    ============================================================ */
 
 const GROUPS = [
-  { id: 'foundations', label: 'Foundations',              color: '#FF1F8F', on: '#111014' },
-  { id: 'searching',   label: 'Searching',                color: '#00C2FF', on: '#111014' },
-  { id: 'sorting',     label: 'Sorting',                  color: '#FF9E00', on: '#111014' },
-  { id: 'lists',       label: 'Linked lists',             color: '#00B368', on: '#111014' },
-  { id: 'linear',      label: 'Stacks, queues, hashing',  color: '#7C3AED', on: '#FFF6E8' },
-  { id: 'nonlinear',   label: 'Trees and graphs',         color: '#FF4D3D', on: '#111014' },
-  { id: 'reference',   label: 'Reference',                color: '#7A6A5A', on: '#FFF6E8' },
+  { id: 'foundations', label: 'Foundations',              color: '#2DD4BF', on: '#04211D' },
+  { id: 'searching',   label: 'Searching',                color: '#5AA9FF', on: '#04121F' },
+  { id: 'sorting',     label: 'Sorting',                  color: '#FFB84D', on: '#1F1404' },
+  { id: 'lists',       label: 'Linked lists',             color: '#3DDC97', on: '#04180F' },
+  { id: 'linear',      label: 'Stacks, queues, hashing',  color: '#A78BFA', on: '#120C24' },
+  { id: 'nonlinear',   label: 'Trees and graphs',         color: '#FF7A6B', on: '#210A06' },
+  { id: 'reference',   label: 'Reference',                color: '#94A3B8', on: '#0C1118' },
 ];
 
 const TOPICS = [

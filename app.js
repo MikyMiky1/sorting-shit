@@ -107,7 +107,7 @@ function renderNav(filter) {
   const doneCount = TOPICS.filter(t => done.indexOf(t.id) !== -1).length;
   const progress = `<div class="rail-progress"><div class="rail-progress-bar"><i style="width:${Math.round((doneCount / totalTopics) * 100)}%"></i></div><span><b>${doneCount}</b> / ${totalTopics} studied</span></div>`;
   const homeLink = `<div class="rail-group"><a href="#/home" data-nav="home" style="--c:#4f46e5;--c-on:#FFF6E8"><span class="dot" style="--c:#4f46e5"></span>Overview</a></div>`;
-  const exploreItems = [{ id: '3d', label: '3D explorer', color: '#8b5cf6' }].concat(
+  const exploreItems = [{ id: '3d', label: '3D explorer', color: '#A78BFA' }].concat(
     Object.keys(LAB_PAGES).map(k => ({ id: k, label: LAB_PAGES[k].label, color: LAB_PAGES[k].color }))
   );
   const exploreLink = `<div class="rail-group"><h2>Explore</h2>${exploreItems.map(it =>
@@ -596,7 +596,7 @@ function topicHTML(topic) {
 const LAB_PAGES = {
   'memory-lab': {
     label: 'Memory visualiser',
-    color: '#00B368',
+    color: '#3DDC97',
     kicker: 'Explore · Memory',
     title: 'Where the <em>bytes</em> go',
     lead: 'A stack frame and a heap block, byte by byte, with the addresses the machine really uses. The offsets are computed from each field\'s size and alignment, not drawn by hand, so the padding you see is the padding a compiler would insert.',
@@ -611,7 +611,7 @@ const LAB_PAGES = {
   },
   'graph-lab': {
     label: 'Graph playground',
-    color: '#FF4D3D',
+    color: '#FF7A6B',
     kicker: 'Explore · Graphs',
     title: 'Build a graph, <em>run it</em>',
     lead: 'A weighted graph you can rearrange. Drag any node, click one to make it the start, then run BFS, DFS, Dijkstra or Kruskal and step through it. The frontier, the visited set and the distance table are read from the algorithm as it runs, not drawn in advance.',
@@ -625,7 +625,7 @@ const LAB_PAGES = {
   },
   'race-lab': {
     label: 'Race mode',
-    color: '#FF9E00',
+    color: '#FFB84D',
     kicker: 'Explore · Race',
     title: 'Two sorts, <em>one clock</em>',
     lead: 'The same array, run through two sorts at the same speed, one step each per tick. The counters are the real ones the algorithms produce, so you are watching the algorithms compete and nothing else.',
@@ -638,7 +638,7 @@ const LAB_PAGES = {
   },
   'bigo-lab': {
     label: 'Big-O bench',
-    color: '#8b5cf6',
+    color: '#A78BFA',
     kicker: 'Explore · Cost',
     title: 'The curve, <em>measured</em>',
     lead: 'The real sorting code, run on random data at seven sizes, counting every comparison. The line you see is what the code did; the three faint curves are O(n), O(n log n) and O(n squared) fitted to the largest size, so you can see which one the measurement is riding on.',
@@ -651,7 +651,7 @@ const LAB_PAGES = {
   },
   'hash-lab': {
     label: 'Hash lab',
-    color: '#7C3AED',
+    color: '#A78BFA',
     kicker: 'Explore · Hashing',
     title: 'Keys, collisions, <em>rehash</em>',
     lead: 'Type your own keys and watch them land in the bucket the modulo picks. Collisions chain, the load factor climbs, and when it passes 0.75 the table doubles to the next prime and every key is reinserted.',
@@ -665,7 +665,7 @@ const LAB_PAGES = {
   },
   'break-lab': {
     label: 'Break it on purpose',
-    color: '#FF4D3D',
+    color: '#FF7A6B',
     kicker: 'Explore · Worst case',
     title: 'The input that <em>ruins</em> it',
     lead: 'The same sort on sorted, reversed, all-equal and sawtooth data. The comparison counts come from running the code, so the worst case is measured rather than asserted.',
@@ -678,7 +678,7 @@ const LAB_PAGES = {
   },
   'recursion-lab': {
     label: 'Call stack',
-    color: '#00C2FF',
+    color: '#5AA9FF',
     kicker: 'Explore · Recursion',
     title: 'The stack is the <em>recursion</em>',
     lead: 'Every recursive call pushes a frame, and every return pops one. This is the actual stack the code built, frame by frame, with the arguments and the local result on each one.',
@@ -691,7 +691,7 @@ const LAB_PAGES = {
   },
   'avl-lab': {
     label: 'Self-balancing tree',
-    color: '#00B368',
+    color: '#3DDC97',
     kicker: 'Explore · AVL',
     title: 'It fixes itself <em>on the way up</em>',
     lead: 'Insert 10, 20, 30, 40, 50, 25 into an AVL tree and watch the rotations. The balance factor beside every node is left height minus right height, recomputed by the same code that decides whether to rotate.',
@@ -705,7 +705,7 @@ const LAB_PAGES = {
   },
   'exam-lab': {
     label: 'Exam drill',
-    color: '#FF1F8F',
+    color: '#2DD4BF',
     kicker: 'Explore · Practice',
     title: 'Drill, <em>then drill again</em>',
     lead: (typeof QUESTION_BANK !== 'undefined' ? QUESTION_BANK.length : 24) + ' questions in the shape of the exam: pick the structure, trace the code, state the cost. Questions you miss come back first, questions you get right come back later, and the wrong list is kept in this browser.',
@@ -718,7 +718,7 @@ const LAB_PAGES = {
   },
   'grade-lab': {
     label: 'Autograder',
-    color: '#00C2FF',
+    color: '#5AA9FF',
     kicker: 'Explore · Autograder',
     title: 'Run it <em>against the tests</em>',
     lead: 'Six problems, each a scenario rather than a title: a million IDs, the top ten scores, ten thousand range sums, brackets at scale, two sorted lists, a shortest path. Pick the structure, write it, and it is graded on three separate lines: right answers, the time budget on a large input, and whether the approach fits. JavaScript, Python and C++.',
@@ -757,7 +757,7 @@ function labHTML(page) {
 /* ---------- 3D explorer ---------- */
 function threeDHTML() {
   return `
-  <article style="--accent:#8b5cf6;--accent-2:#00d9ff;--accent-on:#FFF6E8">
+  <article style="--accent:#A78BFA;--accent-2:#00d9ff;--accent-on:#FFF6E8">
     <header class="view-head">
       <div class="kicker">Explore · 3D</div>
       <h1 tabindex="-1">The tree, <em>in space</em></h1>
@@ -818,43 +818,64 @@ function threeDHTML() {
 
 /* ---------- home ---------- */
 function homeHTML() {
-  // (the export buttons live at the bottom of the home page)
-  const tiles = GROUPS.filter(g => g.id !== 'reference').map(g => {
-    const items = TOPICS.filter(t => t.group === g.id);
-    return items.map(t => `
-      <a class="tile" href="#/${t.id}" style="--c:${g.color};--c-on:${g.on}">
-        <div class="tile-k">${g.label}</div>
-        <div class="tile-t">${t.label}</div>
-        <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
-      </a>`).join('');
-  }).join('');
+  const course = TOPICS.filter(t => t.group !== 'reference');
+  const refs = TOPICS.filter(t => t.group === 'reference');
+  const totalTopics = TOPICS.filter(t => t.id !== 'home').length;
+  const doneCount = getDone().filter(id => id !== 'home').length;
+  const vizCount = course.filter(t => t.viz).length;
+  const qCount = (typeof QUESTION_BANK !== 'undefined' && QUESTION_BANK.length) ? QUESTION_BANK.length : 0;
+  const refGroup = GROUPS.find(g => g.id === 'reference') || GROUPS[GROUPS.length - 1];
 
-  const refs = TOPICS.filter(t => t.group === 'reference').map(t => `
-    <a class="tile" href="#/${t.id}" style="--c:${GROUPS[6].color};--c-on:${GROUPS[6].on}">
-      <div class="tile-k">Reference</div>
-      <div class="tile-t">${t.label}</div>
-      <div class="tile-d">${(t.chips && t.chips[0]) || ''}</div>
-    </a>`).join('');
+  const row = (t, g, i) => `
+      <a class="idx-row" href="#/${t.id}" style="--c:${g.color}">
+        <span class="idx-k">${String(i + 1).padStart(2, '0')}</span>
+        <span class="idx-t">${t.label}${isDone(t.id) ? '<span class="idx-done" aria-label="studied">✓</span>' : ''}</span>
+        <span class="idx-d">${(t.chips || []).slice(0, 2).join(' · ')}</span>
+        <span class="idx-go" aria-hidden="true">→</span>
+      </a>`;
+
+  const sections = GROUPS.filter(g => g.id !== 'reference').map((g, gi) => {
+    const items = course.filter(t => t.group === g.id);
+    if (!items.length) return '';
+    return `
+    <div class="idx-head">
+      <span class="n">${String(gi + 1).padStart(2, '0')}</span>
+      <h2>${g.label}</h2>
+      <span class="c">${items.length} topic${items.length === 1 ? '' : 's'}</span>
+    </div>${items.map((t, i) => row(t, g, i)).join('')}`;
+  }).join('');
 
   return `
   <div style="--accent:var(--brand);--accent-2:var(--brand-2)">
     <section class="hero">
-      <div class="hero-edge" aria-hidden="true"></div>
-      <div class="hero-band" aria-hidden="true"></div>
-      <div class="hero-tag"><i></i>Built for the Data Structures course</div>
-      <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
-      <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
-      <div class="hero-actions">
-        <a class="btn primary" href="#/foundations">Start at the beginning</a>
-        <a class="btn" href="#/cheat">Complexity cheat sheet</a>
+      <div class="hero-grid">
+        <div>
+          <div class="hero-tag"><i></i>Built for the Data Structures course</div>
+          <h1 tabindex="-1">Every structure,<br><em>step by step</em>.</h1>
+          <p>Arrays, pointers, Big-O, searching, five sorts, linked lists, stacks, queues, hash tables, trees and graphs. Each one animates, each one shows the C++ and the cost, and none of it needs an account.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#/foundations">Start at the beginning</a>
+            <a class="btn" href="#/cheat">Complexity cheat sheet</a>
+          </div>
+        </div>
+        <aside class="hero-aside" aria-label="What is in the course">
+          <div class="ga-head">In the course</div>
+          <dl class="ga">
+            <div><dt>Topics</dt><dd>${totalTopics}</dd></div>
+            <div><dt>Step-throughs</dt><dd>${vizCount}</dd></div>
+            <div><dt>Drill questions</dt><dd>${qCount}</dd></div>
+            <div><dt>Studied</dt><dd>${doneCount} / ${totalTopics}</dd></div>
+          </dl>
+          <div class="ga-foot">Your progress is saved in this browser. Nothing leaves your machine.</div>
+        </aside>
       </div>
     </section>
 
     <div class="section-label">The course, in order</div>
-    <div class="tiles">${tiles}</div>
+    <div class="idx">${sections}</div>
 
     <div class="section-label">Reference</div>
-    <div class="tiles">${refs}</div>
+    <div class="idx">${refs.map((t, i) => row(t, refGroup, i)).join('')}</div>
 
     <div class="section-label">How to use it</div>
     <div class="blocks">
@@ -1005,8 +1026,6 @@ function route() {
   document.body.dataset.group = view === 'home' ? 'home'
     : (lab ? (LAB_GROUP[view] || 'explore') : (topic ? topic.group : 'home'));
   document.body.classList.toggle('has-hero', view === 'home');
-  paintWave();
-  requestAnimationFrame(paintWave);
 
   if (linkData && topic && topic.viz) {
     const res = Viz.parseList(linkData, { algo: topic.viz.algo, target: topic.viz.target });
@@ -1311,7 +1330,7 @@ function paintWave() {
    of the window and recycle at the top. Nothing is ever in front of
    content: the canvas sits behind everything. ---------------------- */
 const DROPS = { raf: 0, bodies: [], ctx: null, canvas: null, w: 0, h: 0, last: 0, t: 0 };
-const DROP_COLOURS = ['#ff2d95', '#2ae0ff', '#ffd83d', '#ff7a1a', '#3ddc84', '#8b5cf6'];
+const DROP_COLOURS = ['#ff2d95', '#2ae0ff', '#ffd83d', '#ff7a1a', '#3ddc84', '#A78BFA'];
 
 function spawnDrop(b, atTop) {
   b.r = 8 + Math.random() * 6;
@@ -1382,7 +1401,7 @@ function startDrops() {
     });
   }
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && /(^|\.)github\.io$/.test(location.hostname)) {
     // updateViaCache none: the browser must check sw.js against the network, not
     // the HTTP cache, or a fixed build can sit behind an old worker for a day.
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
@@ -1560,8 +1579,6 @@ function themeWave(rect) {
 
 function boot() {
   initTheme();
-  startShapeBeat();
-  startDrops();
   renderNav('');
   route();
 
